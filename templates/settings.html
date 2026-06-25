@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Настройки{% endblock %}
+{% block content %}
+<section class="auth-section">
+    <div class="container">
+        <div class="auth-card wide">
+            <div class="auth-header">
+                <h1>Настройки</h1>
+                <p>Управляйте безопасностью и уведомлениями</p>
+            </div>
+            <form method="POST" action="{{ url_for('settings') }}" class="auth-form">
+                <div class="settings-section">
+                    <h3><i class="fas fa-shield-alt"></i> Безопасность и приватность</h3>
+                    <div class="form-group toggle">
+                        <label>
+                            <span>Публичный профиль</span>
+                            <small>Другие пользователи могут видеть ваш профиль</small>
+                        </label>
+                        <label class="switch">
+                            <input type="checkbox" name="profile_visible" {% if user.settings.profile_visible %}checked{% endif %}>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="form-group toggle">
+                        <label>
+                            <span>Показывать email</span>
+                            <small>Отображать email в публичном профиле</small>
+                        </label>
+                        <label class="switch">
+                            <input type="checkbox" name="show_email" {% if user.settings.show_email %}checked{% endif %}>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="form-group toggle">
+                        <label>
+                            <span>Показывать телефон</span>
+                            <small>Отображать телефон в публичном профиле</small>
+                        </label>
+                        <label class="switch">
+                            <input type="checkbox" name="show_phone" {% if user.settings.show_phone %}checked{% endif %}>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="form-group toggle">
+                        <label>
+                            <span>Уведомления о входах</span>
+                            <small>Получать уведомления при новых входах в аккаунт</small>
+                        </label>
+                        <label class="switch">
+                            <input type="checkbox" name="login_notifications" {% if user.settings.login_notifications %}checked{% endif %}>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="settings-section">
+                    <h3><i class="fas fa-bell"></i> Уведомления</h3>
+                    <div class="form-group toggle">
+                        <label>
+                            <span>Новости и обновления</span>
+                            <small>Получать новости EcoTrack</small>
+                        </label>
+                        <label class="switch">
+                            <input type="checkbox" name="email_news" {% if user.settings.email_news %}checked{% endif %}>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="form-group toggle">
+                        <label>
+                            <span>Комментарии</span>
+                            <small>Уведомлять о новых комментариях</small>
+                        </label>
+                        <label class="switch">
+                            <input type="checkbox" name="email_comments" {% if user.settings.email_comments %}checked{% endif %}>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="form-group toggle">
+                        <label>
+                            <span>Лайки</span>
+                            <small>Уведомлять о новых лайках</small>
+                        </label>
+                        <label class="switch">
+                            <input type="checkbox" name="email_likes" {% if user.settings.email_likes %}checked{% endif %}>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="settings-section">
+                    <h3><i class="fas fa-key"></i> Сменить пароль</h3>
+                    <div class="form-group">
+                        <label>Текущий пароль</label>
+                        <input type="password" name="current_password" placeholder="Введите текущий пароль">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Новый пароль</label>
+                            <input type="password" name="new_password" placeholder="Новый пароль" minlength="6">
+                        </div>
+                        <div class="form-group">
+                            <label>Подтвердите новый пароль</label>
+                            <input type="password" name="confirm_password" placeholder="Повторите новый пароль">
+                        </div>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary btn-lg"><i class="fas fa-save"></i> Сохранить настройки</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

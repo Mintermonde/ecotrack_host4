@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Вход{% endblock %}
+{% block content %}
+<section class="auth-section">
+    <div class="container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <i class="fas fa-leaf auth-logo"></i>
+                <h1>Вход в EcoTrack</h1>
+                <p>Войдите, чтобы получить доступ ко всем функциям</p>
+            </div>
+            <form method="POST" action="{{ url_for('login') }}" class="auth-form">
+                <div class="form-group">
+                    <label><i class="fas fa-user"></i> Имя пользователя или Email</label>
+                    <input type="text" name="username" required placeholder="Введите имя или email" value="{{ request.form.username or '' }}">
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-lock"></i> Пароль</label>
+                    <input type="password" name="password" required placeholder="Введите пароль">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block btn-lg"><i class="fas fa-sign-in-alt"></i> Войти</button>
+            </form>
+            <div class="auth-footer">
+                <p>Еще нет аккаунта? <a href="{{ url_for('register') }}">Зарегистрироваться</a></p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

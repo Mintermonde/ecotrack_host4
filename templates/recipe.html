@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}{{ recipe.title }}{% endblock %}
+{% block content %}
+<section class="recipe-section">
+    <div class="container">
+        <div class="breadcrumb">
+            <a href="{{ url_for('index') }}">Главная</a>
+            <span>/</span>
+            <a href="{{ url_for('recipes') }}">Рецепты</a>
+            <span>/</span>
+            <span>{{ recipe.title }}</span>
+        </div>
+
+        <div class="recipe-detail">
+            <div class="recipe-detail-header">
+                <h1>{{ recipe.title }}</h1>
+                <p class="recipe-desc">{{ recipe.description }}</p>
+                <div class="recipe-author">
+                    <a href="{{ url_for('profile', username=recipe.author.username) }}">
+                        <img src="{{ recipe.author.get_avatar() }}" class="author-avatar" alt="">
+                        <span>{{ recipe.author.username }}</span>
+                    </a>
+                    <span class="recipe-date"><i class="fas fa-calendar"></i> {{ recipe.created_at.strftime('%d.%m.%Y') }}</span>
+                </div>
+                <div class="recipe-tags">
+                    {% for tag in (recipe.tags or '').split(',') %}
+                    {% if tag.strip() %}<span class="tag">{{ tag.strip() }}</span>{% endif %}
+                    {% endfor %}
+                </div>
+                {% if recipe.calories %}
+                <div class="recipe-calories">
+                    <i class="fas fa-fire"></i> {{ recipe.calories }} ккал на порцию
+                </div>
+                {% endif %}
+            </div>
+
+            {% if recipe.image_url %}
+            <div class="recipe-post-image">
+                <img src="{{ recipe.image_url }}" alt="{{ recipe.title }}">
+            </div>
+            {% endif %}
+
+            <div class="recipe-detail-grid">
+                <div class="recipe-ingredients">
+                    <h2><i class="fas fa-shopping-basket"></i> Ингредиенты</h2>
+                    <ul class="ingredients-list">
+                        {% for ing in ingredients %}
+                        <li>
+                            {% if ing.product_id %}
+                            <a href="{{ url_for('product_detail', product_id=ing.product_id) }}">{{ ing.product.name }}</a>
+                            {% else %}
+                            {{ ing.custom_name }}
+                            {% endif %}
+                            {% if ing.quantity %}<span class="ingredient-quantity">{{ ing.quantity }}</span>{% endif %}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="recipe-instructions">
+                    <h2><i class="fas fa-list-ol"></i> Приготовление</h2>
+                    <p>{{ recipe.instructions }}</p>
+                </div>
+            </div>
+
+            <div class="recipe-eco-panel">
+                <div class="eco-rating-panel">
+                    <div class="eco-grade {{ 'grade-a' if recipe.eco_score >= 80 else 'grade-b' if recipe.eco_score >= 60 else 'grade-c' if recipe.eco_score >= 40 else 'grade-d' }} large">{{ recipe.eco_grade if recipe.eco_grade else 'B' }}</div>
+                    <div class="eco-score-detail">
+                        <div class="score-number">{{ recipe.eco_score }}</div>
+                        <div class="score-label">/100</div>
+                    </div>
+                    <span class="status-badge green"><i class="fas fa-leaf"></i> Экорейтинг рецепта</span>
+                </div>
+            </div>
+
+            <div class="recipe-post-actions">
+                <button class="like-btn {% if current_user and recipe.is_liked_by(current_user.id) %}liked{% endif %}"
+                        onclick="toggleLike('recipe', '{{ recipe.slug }}')">
+                    <i class="fas fa-heart"></i>
+                    <span class="like-count">{{ recipe.like_count() }}</span>
+                </button>
+                <button class="like-btn {% if current_user and recipe.is_helpful_by(current_user.id) %}liked{% endif %}"
+                        onclick="toggleHelpful('recipe', {{ recipe.id }})" title="Полезно">
+                    <i class="fas fa-thumbs-up"></i>
+                    <span class="helpful-count">{{ recipe.helpful_count() }}</span>
+                </button>
+                {% if current_user and current_user.id == recipe.author_id %}
+                <div class="post-actions-owner">
+                    <a href="{{ url_for('recipe_edit', slug=recipe.slug) }}" class="btn btn-outline btn-sm"><i class="fas fa-edit"></i> Редактировать</a>
+                    <form action="{{ url_for('recipe_delete', slug=recipe.slug) }}" method="POST" class="inline-form" onsubmit="return confirm('Удалить рецепт?')">
+                        <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> Удалить</button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="comments-section" id="comments">
+            <h2><i class="fas fa-comments"></i> Комментарии ({{ recipe.comment_count() }})</h2>
+            {% if current_user %}
+            <form action="{{ url_for('recipe_comment', slug=recipe.slug) }}" method="POST" class="comment-form">
+                <textarea name="content" rows="3" placeholder="Напишите комментарий..." required maxlength="2000"></textarea>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane"></i> Отправить</button>
+            </form>
+            {% else %}
+            <p class="login-hint"><a href="{{ url_for('login') }}">Войдите</a>, чтобы оставить комментарий.</p>
+            {% endif %}
+            <div class="comments-list">
+                {% for comment in comments %}
+                <div class="comment">
+                    <div class="comment-header">
+                        <a href="{{ url_for('profile', username=comment.author.username) }}" class="comment-author">
+                            <img src="{{ comment.author.get_avatar() }}" class="comment-avatar" alt="">
+                            {{ comment.author.username }}
+                        </a>
+                        <span class="comment-date">{{ comment.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+                    </div>
+                    <p class="comment-text">{{ comment.content }}</p>
+                    <div class="comment-helpful">
+                        <button class="helpful-btn {% if current_user and comment.is_helpful_by(current_user.id) %}active{% endif %}" onclick="toggleHelpful('comment', {{ comment.id }})">
+                            <i class="fas fa-thumbs-up"></i> <span class="helpful-count">{{ comment.helpful_count() }}</span> Полезно
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="recipe-nav">
+            <a href="{{ url_for('recipes') }}" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Все рецепты</a>
+        </div>
+    </div>
+</section>
+<script>
+function toggleLike(type, slug) {
+    fetch(`/recipes/${slug}/like`, {method: 'POST'})
+        .then(r => r.json())
+        .then(data => {
+            const btn = document.querySelector('.like-btn');
+            const count = btn.querySelector('.like-count');
+            count.textContent = data.count;
+            btn.classList.toggle('liked', data.liked);
+        });
+}
+function toggleHelpful(targetType, targetId) {
+    fetch(`/api/helpful/${targetType}/${targetId}`, {method: 'POST'})
+        .then(r => r.json())
+        .then(data => {
+            const btn = document.querySelector(`[onclick="toggleHelpful('${targetType}', ${targetId})"]`) || event.currentTarget;
+            const count = btn.querySelector('.helpful-count');
+            if (count) count.textContent = data.count;
+            btn.classList.toggle('liked', data.voted);
+            btn.classList.toggle('active', data.voted);
+        });
+}
+</script>
+{% endblock %}

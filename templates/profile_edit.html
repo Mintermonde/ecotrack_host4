@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Редактировать профиль{% endblock %}
+{% block content %}
+<section class="auth-section">
+    <div class="container">
+        <div class="auth-card wide">
+            <div class="auth-header">
+                <h1>Редактировать профиль</h1>
+                <p>Обновите информацию о себе</p>
+            </div>
+            <form method="POST" action="{{ url_for('profile_edit') }}" class="auth-form" enctype="multipart/form-data">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><i class="fas fa-image"></i> Аватар</label>
+                        <div class="upload-preview">
+                            <img src="{{ user.get_avatar() }}" id="avatarPreview" class="upload-preview-img" alt="">
+                        </div>
+                        <input type="file" name="avatar" accept="image/*" onchange="previewImage(this, 'avatarPreview')">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-image"></i> Шапка профиля</label>
+                        <div class="upload-preview wide">
+                            <img src="{{ user.get_cover() }}" id="coverPreview" class="upload-preview-img" alt="">
+                        </div>
+                        <input type="file" name="cover" accept="image/*" onchange="previewImage(this, 'coverPreview')">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-phone"></i> Телефон</label>
+                    <input type="tel" name="phone" value="{{ user.phone or '' }}" placeholder="+7 (999) 000-00-00">
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-align-left"></i> О себе</label>
+                    <textarea name="bio" rows="4" placeholder="Расскажите о себе..." maxlength="1000">{{ user.bio or '' }}</textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary btn-lg"><i class="fas fa-save"></i> Сохранить</button>
+                    <a href="{{ url_for('profile', username=user.username) }}" class="btn btn-outline">Отмена</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+<script>
+function previewImage(input, previewId) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) { document.getElementById(previewId).src = e.target.result; };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+</script>
+{% endblock %}

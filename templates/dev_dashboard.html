@@ -1,0 +1,993 @@
+{% extends "base.html" %}
+{% block title %}Админ-панель разработчика{% endblock %}
+{% block head %}
+<style>
+/* Dev Dashboard Layout */
+.dev-layout {
+    display: flex;
+    min-height: calc(100vh - 64px);
+}
+.dev-sidebar {
+    width: 260px;
+    background: var(--bg-secondary);
+    border-right: 1px solid var(--border);
+    padding: 24px 16px;
+    flex-shrink: 0;
+}
+.dev-sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--primary);
+    margin-bottom: 32px;
+    padding: 0 8px;
+}
+.dev-sidebar-brand i {
+    font-size: 1.3rem;
+}
+.dev-sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.dev-sidebar-nav a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.9rem;
+    transition: var(--transition);
+}
+.dev-sidebar-nav a:hover, .dev-sidebar-nav a.active {
+    background: var(--primary-light);
+    color: var(--primary);
+}
+.dev-main {
+    flex: 1;
+    padding: 32px;
+    overflow: auto;
+}
+.dev-section {
+    display: none;
+}
+.dev-section.active {
+    display: block;
+}
+.dev-section h2 {
+    font-size: 1.4rem;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Form Card */
+.dev-form-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin-bottom: 32px;
+    max-width: 900px;
+}
+.dev-form-card h3 {
+    font-size: 1.1rem;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.dev-form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+.dev-form-group {
+    margin-bottom: 16px;
+}
+.dev-form-group label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--text);
+}
+.dev-form-group label .required {
+    color: var(--danger);
+}
+.dev-form-group input,
+.dev-form-group select,
+.dev-form-group textarea {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 0.95rem;
+    font-family: inherit;
+    outline: none;
+    transition: var(--transition);
+    background: var(--bg);
+}
+.dev-form-group input:focus,
+.dev-form-group select:focus,
+.dev-form-group textarea:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(45, 139, 78, 0.1);
+}
+.dev-form-group input.error {
+    border-color: var(--danger);
+    background: #FFEBEE;
+}
+.dev-form-group .error-text {
+    font-size: 0.8rem;
+    color: var(--danger);
+    margin-top: 4px;
+    display: none;
+}
+.dev-form-group .error-text.visible {
+    display: block;
+}
+.dev-form-group .hint {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+}
+
+/* Drag & Drop */
+.drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 32px;
+    text-align: center;
+    transition: var(--transition);
+    background: var(--bg-secondary);
+    cursor: pointer;
+}
+.drop-zone:hover, .drop-zone.dragover {
+    border-color: var(--primary);
+    background: var(--primary-light);
+}
+.drop-zone i {
+    font-size: 2.5rem;
+    color: var(--primary);
+    margin-bottom: 12px;
+}
+.drop-zone-text {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+.drop-zone-sub {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 6px;
+}
+.image-preview {
+    margin-top: 12px;
+    display: none;
+}
+.image-preview.visible {
+    display: block;
+}
+.image-preview img {
+    max-width: 200px;
+    max-height: 200px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    object-fit: cover;
+}
+.image-preview-actions {
+    margin-top: 8px;
+}
+
+/* Product Preview Card */
+.preview-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    max-width: 320px;
+    margin-top: 16px;
+}
+.preview-card.hidden {
+    display: none;
+}
+.preview-card-image {
+    aspect-ratio: 4/3;
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+    overflow: hidden;
+}
+.preview-card-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.preview-card-image .placeholder {
+    font-size: 3rem;
+    color: var(--text-muted);
+}
+.preview-card-name {
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 4px;
+}
+.preview-card-brand {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+}
+.preview-card-barcode {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-family: monospace;
+    margin-bottom: 12px;
+}
+
+/* Table */
+.dev-table-wrap {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+.dev-table-toolbar {
+    display: flex;
+    gap: 12px;
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    align-items: center;
+}
+.dev-table-toolbar input, .dev-table-toolbar select {
+    padding: 8px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    font-family: inherit;
+    outline: none;
+}
+.dev-table-toolbar input:focus, .dev-table-toolbar select:focus {
+    border-color: var(--primary);
+}
+.dev-table-toolbar .search-input {
+    flex: 1;
+    min-width: 200px;
+}
+.dev-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+.dev-table th {
+    text-align: left;
+    padding: 12px 16px;
+    background: var(--bg-secondary);
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+}
+.dev-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+}
+.dev-table tr:last-child td {
+    border-bottom: none;
+}
+.dev-table tr:hover td {
+    background: var(--bg-secondary);
+}
+.dev-table .cell-actions {
+    display: flex;
+    gap: 8px;
+}
+.dev-table .cell-actions button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    transition: var(--transition);
+}
+.dev-table .cell-actions button:hover {
+    background: var(--bg-dark);
+}
+.dev-table .cell-actions .btn-edit:hover { color: var(--primary); }
+.dev-table .cell-actions .btn-delete:hover { color: var(--danger); }
+.dev-table .cell-actions .btn-save { color: var(--primary); }
+.dev-table .cell-actions .btn-cancel { color: var(--text-muted); }
+
+/* Inline editing */
+.inline-input {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1.5px solid var(--primary);
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    font-family: inherit;
+    outline: none;
+}
+
+/* Modal */
+.dev-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 3000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+.dev-modal-overlay.active {
+    display: flex;
+}
+.dev-modal {
+    background: var(--bg);
+    border-radius: var(--radius);
+    padding: 24px;
+    max-width: 400px;
+    width: 90%;
+    box-shadow: var(--shadow-lg);
+    text-align: center;
+}
+.dev-modal h3 {
+    margin-bottom: 12px;
+    font-size: 1.2rem;
+}
+.dev-modal p {
+    color: var(--text-secondary);
+    margin-bottom: 24px;
+    font-size: 0.95rem;
+}
+.dev-modal-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+}
+
+/* Toast Notifications */
+.toast-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 4000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.toast {
+    padding: 14px 20px;
+    border-radius: var(--radius-sm);
+    font-weight: 500;
+    font-size: 0.9rem;
+    box-shadow: var(--shadow-lg);
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    animation: toastSlide 0.3s ease;
+}
+.toast.success { background: var(--primary); }
+.toast.error { background: var(--danger); }
+.toast.info { background: var(--info); }
+@keyframes toastSlide {
+    from { transform: translateY(100%); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+/* Grade badge */
+.grade-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-weight: 700;
+    font-size: 0.8rem;
+    color: white;
+}
+.grade-badge.grade-a { background: linear-gradient(135deg, #2D8B4E, #4CAF50); }
+.grade-badge.grade-b { background: linear-gradient(135deg, #689F38, #8BC34A); }
+.grade-badge.grade-c { background: linear-gradient(135deg, #F9A825, #FFCA28); color: #333; }
+.grade-badge.grade-d { background: linear-gradient(135deg, #E53935, #EF5350); }
+.grade-badge.grade-f { background: #9E9E9E; }
+.grade-badge.no-grade { background: var(--bg-dark); color: var(--text-muted); font-size: 0.7rem; width: auto; padding: 0 10px; border-radius: 16px; }
+
+/* Mobile */
+@media (max-width: 768px) {
+    .dev-layout {
+        flex-direction: column;
+    }
+    .dev-sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 16px;
+    }
+    .dev-sidebar-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+    .dev-main {
+        padding: 20px;
+    }
+    .dev-form-row {
+        grid-template-columns: 1fr;
+    }
+    .dev-table-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .dev-table th, .dev-table td {
+        padding: 10px 12px;
+        font-size: 0.85rem;
+    }
+    .dev-table-responsive {
+        overflow-x: auto;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dev-layout">
+    <aside class="dev-sidebar">
+        <div class="dev-sidebar-brand">
+            <i class="fas fa-code"></i>
+            <span>DevPanel</span>
+        </div>
+        <nav class="dev-sidebar-nav">
+            <a href="#" class="active" onclick="showSection('add', this)"><i class="fas fa-plus-circle"></i> Добавить товар</a>
+            <a href="#" onclick="showSection('list', this)"><i class="fas fa-list"></i> Все товары</a>
+            <a href="{{ url_for('index') }}"><i class="fas fa-arrow-left"></i> На сайт</a>
+        </nav>
+    </aside>
+
+    <main class="dev-main">
+        <!-- Section: Add Product -->
+        <section id="section-add" class="dev-section active">
+            <h2><i class="fas fa-plus-circle"></i> Добавить новый товар</h2>
+            
+            <div class="dev-form-card">
+                <h3><i class="fas fa-barcode"></i> Основная информация</h3>
+                <div class="dev-form-row">
+                    <div class="dev-form-group">
+                        <label>Штрихкод (EAN-13) <span class="required">*</span></label>
+                        <input type="text" id="barcode" placeholder="4607004890000" maxlength="13">
+                        <div class="error-text" id="barcode-error">Некорректный EAN-13. Введите 13 цифр и проверьте контрольную сумму.</div>
+                        <div class="hint">Введите 13 цифр. Система проверит корректность автоматически.</div>
+                    </div>
+                    <div class="dev-form-group">
+                        <label>Категория</label>
+                        <select id="category_id">
+                            <option value="">-- Выберите категорию --</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat.id }}">{{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="dev-form-row">
+                    <div class="dev-form-group">
+                        <label>Название товара <span class="required">*</span></label>
+                        <input type="text" id="name" placeholder="Молоко 3.2% 1л">
+                    </div>
+                    <div class="dev-form-group">
+                        <label>Бренд</label>
+                        <input type="text" id="brand" placeholder="Домик в деревне">
+                    </div>
+                </div>
+            </div>
+
+            <div class="dev-form-card">
+                <h3><i class="fas fa-box-open"></i> Состав и упаковка</h3>
+                <div class="dev-form-row">
+                    <div class="dev-form-group">
+                        <label>Тип упаковки</label>
+                        <select id="packaging_type">
+                            <option value="">-- Выберите --</option>
+                            <option>Стекло</option>
+                            <option>Перерабатываемый пластик</option>
+                            <option>Пластик</option>
+                            <option>Бумага/Картон</option>
+                            <option>Композитная</option>
+                            <option>Пластик + фольга</option>
+                            <option>Металл</option>
+                            <option>Вакуумная пластик</option>
+                            <option>Без упаковки</option>
+                        </select>
+                    </div>
+                    <div class="dev-form-group">
+                        <label style="margin-bottom: 12px;">Перерабатывается</label>
+                        <label class="checkbox-label" style="display:flex; align-items:center; gap:8px; font-weight:500; cursor:pointer;">
+                            <input type="checkbox" id="packaging_recyclable" style="width:auto;">
+                            <span>Упаковка подлежит переработке</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="dev-form-row">
+                    <div class="dev-form-group">
+                        <label>Состав</label>
+                        <textarea id="ingredients" rows="2" placeholder="Молоко, соль, закваска..."></textarea>
+                    </div>
+                    <div class="dev-form-group">
+                        <label>Добавки</label>
+                        <textarea id="additives" rows="2" placeholder="Без добавок / консерванты, красители..."></textarea>
+                    </div>
+                </div>
+                <div class="dev-form-row">
+                    <div class="dev-form-group">
+                        <label>Страна происхождения</label>
+                        <input type="text" id="origin" placeholder="Россия">
+                    </div>
+                    <div class="dev-form-group">
+                        <label>Описание</label>
+                        <textarea id="description" rows="2" placeholder="Краткое описание товара..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dev-form-card">
+                <h3><i class="fas fa-image"></i> Фотография товара</h3>
+                <div class="drop-zone" id="dropZone">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <div class="drop-zone-text">Перетащите фото сюда или нажмите для выбора</div>
+                    <div class="drop-zone-sub">PNG, JPG, WEBP до 16 МБ</div>
+                    <input type="file" id="imageInput" accept="image/*" style="display:none">
+                </div>
+                <div class="image-preview" id="imagePreview">
+                    <img id="previewImg" src="" alt="">
+                    <div class="image-preview-actions">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="clearImage()"><i class="fas fa-trash"></i> Заменить</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dev-form-card">
+                <h3><i class="fas fa-eye"></i> Превью карточки</h3>
+                <div class="preview-card" id="previewCard">
+                    <div class="preview-card-image" id="previewCardImage">
+                        <div class="placeholder"><i class="fas fa-box"></i></div>
+                    </div>
+                    <div class="preview-card-name" id="previewName">Название товара</div>
+                    <div class="preview-card-brand" id="previewBrand">Бренд</div>
+                    <div class="preview-card-barcode" id="previewBarcode">—</div>
+                    <div class="eco-rating-bar">
+                        <div class="eco-grade no-grade" id="previewGrade">Нет оценок</div>
+                        <div class="score-bar"><div class="score-fill" style="width:0%"></div></div>
+                        <span class="score-value" id="previewScore">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions" style="max-width:900px; margin-bottom:40px;">
+                <button class="btn btn-primary btn-lg" onclick="submitProduct()"><i class="fas fa-save"></i> Сохранить товар</button>
+                <button class="btn btn-outline btn-lg" onclick="clearForm()"><i class="fas fa-eraser"></i> Очистить форму</button>
+            </div>
+        </section>
+
+        <!-- Section: Product List -->
+        <section id="section-list" class="dev-section">
+            <h2><i class="fas fa-list"></i> Все товары</h2>
+            <div class="dev-table-wrap">
+                <div class="dev-table-toolbar">
+                    <input type="text" class="search-input" id="tableSearch" placeholder="Поиск по названию, штрихкоду..." oninput="filterTable()">
+                    <select id="tableCategoryFilter" onchange="filterTable()">
+                        <option value="">Все категории</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat.id }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <button class="btn btn-primary btn-sm" onclick="loadProducts()"><i class="fas fa-sync-alt"></i> Обновить</button>
+                </div>
+                <div class="dev-table-responsive">
+                    <table class="dev-table" id="productsTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Штрихкод</th>
+                                <th>Название</th>
+                                <th>Бренд</th>
+                                <th>Категория</th>
+                                <th>Рейтинг</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productsTableBody">
+                            <tr><td colspan="7" style="text-align:center; color:var(--text-muted)">Загрузка...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- Delete Modal -->
+<div class="dev-modal-overlay" id="deleteModal">
+    <div class="dev-modal">
+        <h3><i class="fas fa-trash-alt"></i> Удалить товар?</h3>
+        <p>Это действие нельзя отменить. Товар и все связанные с ним данные будут удалены.</p>
+        <div class="dev-modal-actions">
+            <button class="btn btn-danger" onclick="confirmDelete()"><i class="fas fa-trash"></i> Удалить</button>
+            <button class="btn btn-outline" onclick="closeModal()">Отмена</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+let currentImageFile = null;
+let deleteTargetId = null;
+let editingRowId = null;
+let allProducts = [];
+let categoriesMap = {};
+
+{% for cat in categories %}
+categoriesMap[{{ cat.id }}] = "{{ cat.name }}";
+{% endfor %}
+
+// EAN-13 validation
+function isValidEAN13(barcode) {
+    if (!/^\d{13}$/.test(barcode)) return false;
+    let sum = 0;
+    for (let i = 0; i < 12; i++) {
+        sum += parseInt(barcode[i]) * (i % 2 === 0 ? 1 : 3);
+    }
+    let check = (10 - (sum % 10)) % 10;
+    return check === parseInt(barcode[12]);
+}
+
+document.getElementById('barcode').addEventListener('input', function() {
+    const val = this.value;
+    const err = document.getElementById('barcode-error');
+    if (val.length === 13) {
+        if (isValidEAN13(val)) {
+            this.classList.remove('error');
+            err.classList.remove('visible');
+        } else {
+            this.classList.add('error');
+            err.classList.add('visible');
+        }
+    } else {
+        this.classList.remove('error');
+        err.classList.remove('visible');
+    }
+    updatePreview();
+});
+
+// Drag & Drop
+const dropZone = document.getElementById('dropZone');
+const imageInput = document.getElementById('imageInput');
+
+dropZone.addEventListener('click', () => imageInput.click());
+imageInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
+
+dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+
+function handleFile(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    currentImageFile = file;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        document.getElementById('previewImg').src = e.target.result;
+        document.getElementById('imagePreview').classList.add('visible');
+        dropZone.style.display = 'none';
+        updatePreviewImage(e.target.result);
+    };
+    reader.readAsDataURL(file);
+}
+
+function clearImage() {
+    currentImageFile = null;
+    imageInput.value = '';
+    document.getElementById('imagePreview').classList.remove('visible');
+    dropZone.style.display = 'block';
+    updatePreviewImage(null);
+}
+
+// Preview card
+function updatePreview() {
+    document.getElementById('previewName').textContent = document.getElementById('name').value || 'Название товара';
+    document.getElementById('previewBrand').textContent = document.getElementById('brand').value || 'Бренд';
+    document.getElementById('previewBarcode').textContent = document.getElementById('barcode').value || '—';
+    document.getElementById('previewGrade').textContent = 'Нет оценок';
+    document.getElementById('previewScore').textContent = '—';
+    document.querySelector('#previewCard .score-fill').style.width = '0%';
+}
+
+function updatePreviewImage(src) {
+    const imgDiv = document.getElementById('previewCardImage');
+    if (src) {
+        imgDiv.innerHTML = '<img src="' + src + '" alt="">';
+    } else {
+        imgDiv.innerHTML = '<div class="placeholder"><i class="fas fa-box"></i></div>';
+    }
+}
+
+['name','brand','category_id','packaging_type','origin','description','ingredients','additives'].forEach(id => {
+    document.getElementById(id).addEventListener('input', updatePreview);
+});
+
+// Autosave draft
+function loadDraft() {
+    const draft = localStorage.getItem('devProductDraft');
+    if (!draft) return;
+    try {
+        const data = JSON.parse(draft);
+        Object.keys(data).forEach(k => {
+            const el = document.getElementById(k);
+            if (el) {
+                if (el.type === 'checkbox') el.checked = data[k];
+                else el.value = data[k];
+            }
+        });
+        updatePreview();
+    } catch(e) {}
+}
+
+function saveDraft() {
+    const data = {
+        barcode: document.getElementById('barcode').value,
+        name: document.getElementById('name').value,
+        brand: document.getElementById('brand').value,
+        category_id: document.getElementById('category_id').value,
+        packaging_type: document.getElementById('packaging_type').value,
+        packaging_recyclable: document.getElementById('packaging_recyclable').checked,
+        origin: document.getElementById('origin').value,
+        description: document.getElementById('description').value,
+        ingredients: document.getElementById('ingredients').value,
+        additives: document.getElementById('additives').value,
+    };
+    localStorage.setItem('devProductDraft', JSON.stringify(data));
+}
+
+setInterval(saveDraft, 5000);
+document.querySelectorAll('#section-add input, #section-add select, #section-add textarea').forEach(el => {
+    el.addEventListener('change', saveDraft);
+});
+
+function clearForm() {
+    localStorage.removeItem('devProductDraft');
+    document.querySelectorAll('#section-add input, #section-add select, #section-add textarea').forEach(el => {
+        if (el.type === 'checkbox') el.checked = false;
+        else el.value = '';
+    });
+    clearImage();
+    updatePreview();
+    showToast('Форма очищена', 'info');
+}
+
+// Submit
+function submitProduct() {
+    const barcode = document.getElementById('barcode').value.trim();
+    const name = document.getElementById('name').value.trim();
+    
+    if (!barcode || !name) {
+        showToast('Заполните обязательные поля', 'error');
+        return;
+    }
+    if (barcode.length !== 13 || !isValidEAN13(barcode)) {
+        showToast('Некорректный EAN-13', 'error');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('barcode', barcode);
+    formData.append('name', name);
+    formData.append('brand', document.getElementById('brand').value);
+    formData.append('category_id', document.getElementById('category_id').value);
+    formData.append('packaging_type', document.getElementById('packaging_type').value);
+    formData.append('packaging_recyclable', document.getElementById('packaging_recyclable').checked ? 'on' : '');
+    formData.append('origin', document.getElementById('origin').value);
+    formData.append('description', document.getElementById('description').value);
+    formData.append('ingredients', document.getElementById('ingredients').value);
+    formData.append('additives', document.getElementById('additives').value);
+    if (currentImageFile) formData.append('image', currentImageFile);
+    
+    fetch('/api/dev/products', {method: 'POST', body: formData})
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                showToast('Товар успешно добавлен!', 'success');
+                clearForm();
+                loadProducts();
+            } else {
+                showToast(data.error || 'Ошибка сохранения', 'error');
+            }
+        })
+        .catch(() => showToast('Ошибка сети', 'error'));
+}
+
+// Product Table
+function loadProducts() {
+    fetch('/api/dev/products')
+        .then(r => r.json())
+        .then(data => {
+            allProducts = data;
+            renderTable(data);
+        })
+        .catch(() => showToast('Ошибка загрузки товаров', 'error'));
+}
+
+function renderTable(products) {
+    const tbody = document.getElementById('productsTableBody');
+    if (!products.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted)">Товары не найдены</td></tr>';
+        return;
+    }
+    tbody.innerHTML = products.map(p => `
+        <tr data-id="${p.id}">
+            <td>${p.id}</td>
+            <td class="cell-barcode">${p.barcode}</td>
+            <td class="cell-name">${p.name}</td>
+            <td class="cell-brand">${p.brand || ''}</td>
+            <td class="cell-category">${p.category || '—'}</td>
+            <td>
+                ${p.eco_grade ? `<span class="grade-badge grade-${p.eco_grade.toLowerCase().replace('+','').replace('-','')}">${p.eco_grade}</span> <span style="font-size:0.8rem; color:var(--text-muted)">${p.eco_score}</span>` : '<span class="grade-badge no-grade">Нет оценок</span>'}
+            </td>
+            <td class="cell-actions">
+                <button class="btn-edit" onclick="startEdit(${p.id})" title="Редактировать"><i class="fas fa-edit"></i></button>
+                <button class="btn-delete" onclick="openDelete(${p.id})" title="Удалить"><i class="fas fa-trash-alt"></i></button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function filterTable() {
+    const search = document.getElementById('tableSearch').value.toLowerCase();
+    const catId = document.getElementById('tableCategoryFilter').value;
+    const filtered = allProducts.filter(p => {
+        const matchSearch = !search || (p.name || '').toLowerCase().includes(search) || (p.barcode || '').includes(search);
+        const matchCat = !catId || p.category_id == catId;
+        return matchSearch && matchCat;
+    });
+    renderTable(filtered);
+}
+
+function startEdit(id) {
+    const row = document.querySelector(`tr[data-id="${id}"]`);
+    if (!row) return;
+    if (editingRowId) cancelEdit();
+    editingRowId = id;
+    const cells = {
+        barcode: row.querySelector('.cell-barcode'),
+        name: row.querySelector('.cell-name'),
+        brand: row.querySelector('.cell-brand')
+    };
+    const original = {
+        barcode: cells.barcode.textContent,
+        name: cells.name.textContent,
+        brand: cells.brand.textContent
+    };
+    row.dataset.original = JSON.stringify(original);
+    cells.barcode.innerHTML = `<input class="inline-input" value="${original.barcode}">`;
+    cells.name.innerHTML = `<input class="inline-input" value="${original.name}">`;
+    cells.brand.innerHTML = `<input class="inline-input" value="${original.brand}">`;
+    row.querySelector('.cell-actions').innerHTML = `
+        <button class="btn-save" onclick="saveEdit(${id})" title="Сохранить"><i class="fas fa-check"></i></button>
+        <button class="btn-cancel" onclick="cancelEdit()" title="Отмена"><i class="fas fa-times"></i></button>
+    `;
+}
+
+function saveEdit(id) {
+    const row = document.querySelector(`tr[data-id="${id}"]`);
+    const barcode = row.querySelector('.cell-barcode input').value.trim();
+    const name = row.querySelector('.cell-name input').value.trim();
+    const brand = row.querySelector('.cell-brand input').value.trim();
+    
+    if (!barcode || !name) {
+        showToast('Заполните обязательные поля', 'error');
+        return;
+    }
+    
+    fetch(`/api/dev/products/${id}`, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({barcode, name, brand})
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            showToast('Изменения сохранены', 'success');
+            editingRowId = null;
+            loadProducts();
+        } else {
+            showToast(data.error || 'Ошибка сохранения', 'error');
+        }
+    })
+    .catch(() => showToast('Ошибка сети', 'error'));
+}
+
+function cancelEdit() {
+    if (!editingRowId) return;
+    const row = document.querySelector(`tr[data-id="${editingRowId}"]`);
+    if (row && row.dataset.original) {
+        const orig = JSON.parse(row.dataset.original);
+        row.querySelector('.cell-barcode').textContent = orig.barcode;
+        row.querySelector('.cell-name').textContent = orig.name;
+        row.querySelector('.cell-brand').textContent = orig.brand;
+        row.querySelector('.cell-actions').innerHTML = `
+            <button class="btn-edit" onclick="startEdit(${editingRowId})" title="Редактировать"><i class="fas fa-edit"></i></button>
+            <button class="btn-delete" onclick="openDelete(${editingRowId})" title="Удалить"><i class="fas fa-trash-alt"></i></button>
+        `;
+    }
+    editingRowId = null;
+}
+
+function openDelete(id) {
+    deleteTargetId = id;
+    document.getElementById('deleteModal').classList.add('active');
+}
+
+function closeModal() {
+    document.getElementById('deleteModal').classList.remove('active');
+    deleteTargetId = null;
+}
+
+function confirmDelete() {
+    if (!deleteTargetId) return;
+    fetch(`/api/dev/products/${deleteTargetId}`, {method: 'DELETE'})
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                showToast('Товар удален', 'success');
+                closeModal();
+                loadProducts();
+            } else {
+                showToast('Ошибка удаления', 'error');
+            }
+        })
+        .catch(() => showToast('Ошибка сети', 'error'));
+}
+
+// Toast
+function showToast(message, type='info') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle';
+    toast.innerHTML = `<i class="fas fa-${icon}"></i> ${message}`;
+    container.appendChild(toast);
+    setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 4000);
+}
+
+// Navigation
+function showSection(name, el) {
+    document.querySelectorAll('.dev-section').forEach(s => s.classList.remove('active'));
+    document.getElementById('section-' + name).classList.add('active');
+    document.querySelectorAll('.dev-sidebar-nav a').forEach(a => a.classList.remove('active'));
+    if (el) el.classList.add('active');
+    if (name === 'list') loadProducts();
+}
+
+// Init
+loadDraft();
+loadProducts();
+</script>
+{% endblock %}

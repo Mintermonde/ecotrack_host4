@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+    <div class="container">
+        <div class="hero-content">
+            <h1>Сканируй. Узнай. Выбирай.</h1>
+            <p class="hero-subtitle">Мобильный сканер продуктов для осознанного потребления. Узнайте эко-рейтинг любого товара за секунды.</p>
+            <div class="hero-actions">
+                <a href="{{ url_for('scanner') }}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-barcode"></i> Открыть сканер
+                </a>
+                <a href="{{ url_for('catalog') }}" class="btn btn-outline btn-lg">
+                    <i class="fas fa-th-large"></i> Каталог
+                </a>
+            </div>
+            <div class="hero-stats">
+                <div class="stat">
+                    <span class="stat-number">60+</span>
+                    <span class="stat-label">товаров в базе</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-number">8</span>
+                    <span class="stat-label">категорий</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-number">2с</span>
+                    <span class="stat-label">на сканирование</span>
+                </div>
+            </div>
+        </div>
+        <div class="hero-visual">
+            <div class="phone-mockup">
+                <div class="phone-screen">
+                    <div class="scan-demo">
+                        <div class="scan-line"></div>
+                        <div class="barcode-demo">
+                            <div class="barcode-lines"></div>
+                            <span class="barcode-text">4607004891234</span>
+                        </div>
+                    </div>
+                    <div class="scan-result-demo">
+                        <div class="eco-badge large">B+</div>
+                        <div class="score-text">78/100</div>
+                        <div class="grade-label">Экорейтинг: высокий</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Categories Section -->
+<section class="section categories-section">
+    <div class="container">
+        <h2 class="section-title">Категории</h2>
+        <div class="categories-grid">
+            {% for cat in categories %}
+            <a href="{{ url_for('catalog', category=cat.slug) }}" class="category-card">
+                <div class="category-icon">
+                    <i class="fas fa-{% if cat.icon == 'cheese' %}cheese{% elif cat.icon == 'cup' %}mug-hot{% elif cat.icon == 'bag' %}shopping-bag{% elif cat.icon == 'cookie' %}cookie-bite{% elif cat.icon == 'fish' %}fish{% elif cat.icon == 'apple' %}apple-whole{% elif cat.icon == 'bread' %}bread-slice{% elif cat.icon == 'spray' %}spray-can{% else %}leaf{% endif %}"></i>
+                </div>
+                <h3>{{ cat.name }}</h3>
+                <p>{{ cat.description[:60] }}...</p>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Top Products Section -->
+<section class="section products-section">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Лучшие по эко-рейтингу</h2>
+            <a href="{{ url_for('catalog') }}" class="link-arrow">Все товары <i class="fas fa-arrow-right"></i></a>
+        </div>
+        <div class="products-grid">
+            {% for product in top_products %}
+            <a href="{{ url_for('product_detail', product_id=product.id) }}" class="product-card">
+                <div class="product-image">
+                    <div class="product-image-placeholder">
+                        <i class="fas fa-{% if product.category_obj and product.category_obj.icon == 'cheese' %}cheese{% elif product.category_obj and product.category_obj.icon == 'cup' %}mug-hot{% elif product.category_obj and product.category_obj.icon == 'apple' %}apple-whole{% elif product.category_obj and product.category_obj.icon == 'bread' %}bread-slice{% elif product.category_obj and product.category_obj.icon == 'fish' %}fish{% else %}box{% endif %}"></i>
+                    </div>
+                </div>
+                <div class="product-info">
+                    <span class="product-category">{{ product.category_obj.name if product.category_obj else 'Продукт' }}</span>
+                    <h3 class="product-name">{{ product.name }}</h3>
+                    <div class="product-meta">
+                        <span class="product-brand">{{ product.brand }}</span>
+                    </div>
+                    <div class="eco-rating-bar">
+                        {% if product.eco_score %}
+                        <div class="eco-grade {{ 'grade-a' if product.eco_score >= 80 else 'grade-b' if product.eco_score >= 60 else 'grade-c' if product.eco_score >= 40 else 'grade-d' }}">{{ product.eco_grade }}</div>
+                        <div class="score-bar"><div class="score-fill" style="width: {{ product.eco_score }}%"></div></div>
+                        <span class="score-value">{{ product.eco_score }}</span>
+                        {% else %}
+                        <div class="eco-grade no-grade">Нет</div>
+                        <div class="score-bar"><div class="score-fill" style="width:0%"></div></div>
+                        <span class="score-value">—</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- How it Works -->
+<section class="section how-it-works">
+    <div class="container">
+        <h2 class="section-title">Как это работает</h2>
+        <div class="steps-grid">
+            <div class="step-card">
+                <div class="step-number">1</div>
+                <div class="step-icon"><i class="fas fa-barcode"></i></div>
+                <h3>Отсканируйте штрих-код</h3>
+                <p>Наведите камеру на штрих-код продукта. Поддерживаются все стандартные форматы.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">2</div>
+                <div class="step-icon"><i class="fas fa-search"></i></div>
+                <h3>Получите анализ</h3>
+                <p>Система проанализирует состав, упаковку, происхождение и даст оценку.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">3</div>
+                <div class="step-icon"><i class="fas fa-lightbulb"></i></div>
+                <h3>Выберите лучшее</h3>
+                <p>Посмотрите альтернативы с более высоким эко-рейтингом и сделайте осознанный выбор.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Latest Recipes -->
+<section class="section recipes-section">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Новые рецепты</h2>
+            <a href="{{ url_for('recipes') }}" class="link-arrow">Все рецепты <i class="fas fa-arrow-right"></i></a>
+        </div>
+        <div class="recipes-grid">
+            {% for recipe in latest_recipes %}
+            <a href="{{ url_for('recipe_detail', slug=recipe.slug) }}" class="recipe-card">
+                <div class="recipe-image-placeholder">
+                    <i class="fas fa-utensils"></i>
+                </div>
+                <div class="recipe-info">
+                    <h3>{{ recipe.title }}</h3>
+                    <p class="recipe-desc">{{ recipe.description }}</p>
+                    <div class="recipe-tags">
+                        {% for tag in (recipe.tags or '').split(',') %}
+                        {% if tag.strip() %}<span class="tag">{{ tag.strip() }}</span>{% endif %}
+                        {% endfor %}
+                    </div>
+                    <div class="recipe-eco">
+                        <div class="eco-rating-bar small">
+                            <div class="eco-grade {{ 'grade-a' if recipe.eco_score >= 80 else 'grade-b' if recipe.eco_score >= 60 else 'grade-c' if recipe.eco_score >= 40 else 'grade-d' }}">{{ recipe.eco_grade if recipe.eco_grade else 'B' }}</div>
+                            <div class="score-bar"><div class="score-fill" style="width: {{ recipe.eco_score }}%"></div></div>
+                            <span class="score-value">{{ recipe.eco_score }}</span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Latest Blog -->
+<section class="section blog-section">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Из блога</h2>
+            <a href="{{ url_for('blog') }}" class="link-arrow">Все статьи <i class="fas fa-arrow-right"></i></a>
+        </div>
+        <div class="blog-grid">
+            {% for post in latest_posts %}
+            <a href="{{ url_for('blog_post', slug=post.slug) }}" class="blog-card">
+                <div class="blog-image-placeholder">
+                    <i class="fas fa-book-open"></i>
+                </div>
+                <div class="blog-info">
+                    <span class="blog-category">{{ post.category }}</span>
+                    <h3>{{ post.title }}</h3>
+                    <span class="blog-author"><i class="fas fa-user"></i> {{ post.author.username }}</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

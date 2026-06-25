@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Каталог{% endblock %}
+
+{% block content %}
+<section class="catalog-section">
+    <div class="container">
+        <div class="catalog-header">
+            <h1>Каталог продуктов</h1>
+            <p>Изучите товары и их эко-рейтинг</p>
+        </div>
+
+        <div class="catalog-filters">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInput" placeholder="Поиск по названию..." value="{{ search or '' }}">
+                <button class="btn btn-primary" onclick="applySearch()">Найти</button>
+            </div>
+            <div class="category-filters">
+                <a href="{{ url_for('catalog') }}" class="filter-chip {{ 'active' if not active_category else '' }}">Все</a>
+                {% for cat in categories %}
+                <a href="{{ url_for('catalog', category=cat.slug) }}" class="filter-chip {{ 'active' if active_category == cat.slug else '' }}">
+                    {{ cat.name }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="products-grid">
+            {% for product in products %}
+            <a href="{{ url_for('product_detail', product_id=product.id) }}" class="product-card">
+                <div class="product-image">
+                    <div class="product-image-placeholder">
+                        <i class="fas fa-{% if product.category_obj and product.category_obj.icon == 'cheese' %}cheese{% elif product.category_obj and product.category_obj.icon == 'cup' %}mug-hot{% elif product.category_obj and product.category_obj.icon == 'apple' %}apple-whole{% elif product.category_obj and product.category_obj.icon == 'bread' %}bread-slice{% elif product.category_obj and product.category_obj.icon == 'fish' %}fish{% elif product.category_obj and product.category_obj.icon == 'bag' %}shopping-bag{% elif product.category_obj and product.category_obj.icon == 'cookie' %}cookie-bite{% elif product.category_obj and product.category_obj.icon == 'spray' %}spray-can{% else %}box{% endif %}"></i>
+                    </div>
+                </div>
+                <div class="product-info">
+                    <span class="product-category">{{ product.category_obj.name if product.category_obj else 'Продукт' }}</span>
+                    <h3 class="product-name">{{ product.name }}</h3>
+                    <div class="product-meta">
+                        <span class="product-brand">{{ product.brand }}</span>
+                    </div>
+                    <div class="eco-rating-bar">
+                        {% if product.eco_score %}
+                        <div class="eco-grade {{ 'grade-a' if product.eco_score >= 80 else 'grade-b' if product.eco_score >= 60 else 'grade-c' if product.eco_score >= 40 else 'grade-d' }}">{{ product.eco_grade }}</div>
+                        <div class="score-bar">
+                            <div class="score-fill" style="width: {{ product.eco_score }}%"></div>
+                        </div>
+                        <span class="score-value">{{ product.eco_score }}</span>
+                        {% else %}
+                        <div class="eco-grade no-grade">Нет</div>
+                        <div class="score-bar"><div class="score-fill" style="width:0%"></div></div>
+                        <span class="score-value">—</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+
+        {% if products|length == 0 %}
+        <div class="empty-state">
+            <i class="fas fa-search"></i>
+            <p>Товары не найдены</p>
+            <a href="{{ url_for('catalog') }}" class="btn btn-outline">Сбросить фильтры</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function applySearch() {
+    const q = document.getElementById('searchInput').value;
+    const url = new URL(window.location.href);
+    if (q) url.searchParams.set('search', q);
+    else url.searchParams.delete('search');
+    window.location.href = url.toString();
+}
+document.getElementById('searchInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') applySearch();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}EcoTrack{% endblock %} — Сканер продуктов</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .notif-badge { position: absolute; top: -2px; right: -2px; background: var(--danger); color: white; font-size: 0.65rem; font-weight: 700; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        #notifDropdownWrap .nav-user-toggle { position: relative; }
+        .notif-menu { width: 320px; right: -10px; }
+        .notif-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--border); font-size: 0.85rem; font-weight: 600; }
+        .notif-header a { color: var(--primary); font-size: 0.75rem; text-decoration: none; }
+        .notif-list { max-height: 320px; overflow-y: auto; }
+        .notif-item { display: block; padding: 10px 16px; border-bottom: 1px solid var(--border); color: var(--text); text-decoration: none; font-size: 0.85rem; transition: background 0.2s; }
+        .notif-item:hover { background: var(--bg-secondary); }
+        .notif-item.unread { background: var(--primary-light); border-left: 3px solid var(--primary); }
+        .notif-item .notif-title { font-weight: 600; margin-bottom: 2px; }
+        .notif-item .notif-msg { color: var(--text-secondary); font-size: 0.8rem; margin-bottom: 4px; line-height: 1.3; }
+        .notif-item .notif-date { font-size: 0.75rem; color: var(--text-muted); }
+        .notif-empty { text-align: center; padding: 20px; color: var(--text-muted); font-size: 0.85rem; }
+        @media (max-width: 768px) {
+            .notif-menu { width: 260px; right: 0; }
+        }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="{{ url_for('index') }}" class="logo">
+                <i class="fas fa-leaf logo-icon"></i>
+                <span>EcoTrack</span>
+            </a>
+            <div class="nav-links" id="navLinks">
+                <a href="{{ url_for('index') }}"><i class="fas fa-home"></i> Главная</a>
+                <a href="{{ url_for('scanner') }}"><i class="fas fa-barcode"></i> Сканер</a>
+                <a href="{{ url_for('catalog') }}"><i class="fas fa-th-large"></i> Каталог</a>
+                <a href="{{ url_for('recipes') }}"><i class="fas fa-utensils"></i> Рецепты</a>
+                <a href="{{ url_for('blog') }}"><i class="fas fa-book-open"></i> Блог</a>
+                {% if current_user %}
+                <div class="nav-dropdown" id="notifDropdownWrap">
+                    <a href="#" class="nav-user-toggle" onclick="toggleNotifMenu(event)">
+                        <i class="fas fa-bell" style="font-size:1rem;"></i>
+                        {% if unread_count > 0 %}
+                        <span class="notif-badge">{{ unread_count }}</span>
+                        {% endif %}
+                    </a>
+                    <div class="nav-dropdown-menu notif-menu" id="notifMenu">
+                        <div class="notif-header">
+                            <span>Уведомления</span>
+                            <a href="#" onclick="markAllRead(event)">Все прочитаны</a>
+                        </div>
+                        <div class="notif-list" id="notifList">
+                            <p class="notif-empty">Загрузка...</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="nav-dropdown" id="userDropdownWrap">
+                    <a href="#" class="nav-user-toggle" onclick="toggleUserMenu(event)">
+                        <img src="{{ current_user.get_avatar() }}" class="nav-avatar" alt="">
+                        <span>{{ current_user.username }}</span>
+                        <i class="fas fa-chevron-down" style="font-size:0.7rem;"></i>
+                    </a>
+                    <div class="nav-dropdown-menu" id="userMenu">
+                        <a href="{{ url_for('profile', username=current_user.username) }}"><i class="fas fa-user"></i> Профиль</a>
+                        <a href="{{ url_for('settings') }}"><i class="fas fa-cog"></i> Настройки</a>
+                        {% if current_user.is_dev %}
+                        <a href="{{ url_for('dev_dashboard') }}"><i class="fas fa-code"></i> Dev Panel</a>
+                        {% endif %}
+                        <a href="{{ url_for('blog_create') }}"><i class="fas fa-pen"></i> Написать статью</a>
+                        <a href="{{ url_for('recipe_create') }}"><i class="fas fa-utensils"></i> Создать рецепт</a>
+                        <div class="dropdown-divider"></div>
+                        <a href="{{ url_for('logout') }}" class="logout-link"><i class="fas fa-sign-out-alt"></i> Выйти</a>
+                    </div>
+                </div>
+                {% else %}
+                <a href="{{ url_for('login') }}" class="nav-auth-btn"><i class="fas fa-sign-in-alt"></i> Войти</a>
+                {% endif %}
+            </div>
+            <button class="menu-toggle" id="menuToggle" onclick="toggleMenu()">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </nav>
+
+    <main>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-container">
+            {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <div class="logo">
+                        <i class="fas fa-leaf logo-icon"></i>
+                        <span>EcoTrack</span>
+                    </div>
+                    <p>Осознанное потребление начинается с информированного выбора.</p>
+                </div>
+                <div class="footer-links">
+                    <h4>Разделы</h4>
+                    <a href="{{ url_for('scanner') }}">Сканер</a>
+                    <a href="{{ url_for('catalog') }}">Каталог</a>
+                    <a href="{{ url_for('recipes') }}">Рецепты</a>
+                    <a href="{{ url_for('blog') }}">Блог</a>
+                </div>
+                <div class="footer-links">
+                    <h4>Оценка</h4>
+                    <a href="#">Как оцениваем?</a>
+                    <a href="#">Эко-рейтинг</a>
+                    <a href="#">Упаковка</a>
+                    <a href="#">Ингредиенты</a>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 EcoTrack. Прототип для демонстрации.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        function toggleMenu() {
+            document.getElementById('navLinks').classList.toggle('active');
+        }
+
+        function toggleUserMenu(e) {
+            e.preventDefault();
+            const menu = document.getElementById('userMenu');
+            const notifMenu = document.getElementById('notifMenu');
+            menu.classList.toggle('active');
+            if (notifMenu) notifMenu.classList.remove('active');
+        }
+
+        function toggleNotifMenu(e) {
+            e.preventDefault();
+            const menu = document.getElementById('notifMenu');
+            const userMenu = document.getElementById('userMenu');
+            menu.classList.toggle('active');
+            if (userMenu) userMenu.classList.remove('active');
+            if (menu.classList.contains('active')) loadNotifications();
+        }
+
+        // Close menus when clicking outside
+        document.addEventListener('click', function(e) {
+            const userMenu = document.getElementById('userMenu');
+            const notifMenu = document.getElementById('notifMenu');
+            const userToggle = document.querySelector('#userDropdownWrap .nav-user-toggle');
+            const notifToggle = document.querySelector('#notifDropdownWrap .nav-user-toggle');
+
+            if (userMenu && userToggle && !userToggle.contains(e.target) && !userMenu.contains(e.target)) {
+                userMenu.classList.remove('active');
+            }
+            if (notifMenu && notifToggle && !notifToggle.contains(e.target) && !notifMenu.contains(e.target)) {
+                notifMenu.classList.remove('active');
+            }
+        });
+
+        // Auto-hide flash messages
+        document.querySelectorAll('.flash').forEach(flash => {
+            setTimeout(() => { flash.style.opacity = '0'; setTimeout(() => flash.remove(), 300); }, 4000);
+        });
+
+        // Notifications
+        function loadNotifications() {
+            fetch('/api/notifications')
+                .then(r => r.json())
+                .then(data => {
+                    const list = document.getElementById('notifList');
+                    if (!data.length) {
+                        list.innerHTML = '<p class="notif-empty">Нет уведомлений</p>';
+                        return;
+                    }
+                    list.innerHTML = data.map(n => `
+                        <a href="${n.link || '#'}" class="notif-item ${n.is_read ? '' : 'unread'}" onclick="markRead(event, ${n.id})">
+                            <div class="notif-title">${n.title}</div>
+                            <div class="notif-msg">${n.message}</div>
+                            <div class="notif-date">${n.created_at}</div>
+                        </a>
+                    `).join('');
+                });
+        }
+
+        function markRead(e, id) {
+            fetch(`/api/notifications/${id}/read`, {method: 'POST'});
+        }
+
+        function markAllRead(e) {
+            e.preventDefault();
+            fetch('/api/notifications/read-all', {method: 'POST'})
+                .then(() => loadNotifications());
+        }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}{{ user.username }}{% endblock %}
+{% block content %}
+<section class="profile-section">
+    <div class="profile-cover" style="background-image: url('{{ user.get_cover() }}');">
+        <div class="profile-cover-overlay"></div>
+    </div>
+    <div class="container">
+        <div class="profile-header">
+            <div class="profile-avatar-wrap">
+                <img src="{{ user.get_avatar() }}" class="profile-avatar" alt="{{ user.username }}">
+            </div>
+            <div class="profile-info">
+                <h1>{{ user.username }}</h1>
+                <p class="profile-id"><i class="fas fa-fingerprint"></i> {{ user.public_id }}</p>
+                {% if user.bio %}
+                <p class="profile-bio">{{ user.bio }}</p>
+                {% endif %}
+                <div class="profile-meta">
+                    <span><i class="fas fa-calendar"></i> С {{ user.created_at.strftime('%d.%m.%Y') }}</span>
+                    {% if user.email and user.settings and user.settings.show_email %}
+                    <span><i class="fas fa-envelope"></i> {{ user.email }}</span>
+                    {% endif %}
+                    {% if user.phone and user.settings and user.settings.show_phone %}
+                    <span><i class="fas fa-phone"></i> {{ user.phone }}</span>
+                    {% endif %}
+                </div>
+                {% if current_user and current_user.id == user.id %}
+                <a href="{{ url_for('profile_edit') }}" class="btn btn-outline"><i class="fas fa-edit"></i> Редактировать профиль</a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="profile-tabs">
+            <div class="profile-tabs-nav">
+                <button class="profile-tab active" onclick="switchTab('recipes')">
+                    <i class="fas fa-utensils"></i> Рецепты <span class="tab-count">{{ recipes|length }}</span>
+                </button>
+                <button class="profile-tab" onclick="switchTab('posts')">
+                    <i class="fas fa-book-open"></i> Статьи <span class="tab-count">{{ posts|length }}</span>
+                </button>
+            </div>
+            <div class="profile-tab-content active" id="tab-recipes">
+                {% if recipes %}
+                <div class="recipes-grid">
+                    {% for recipe in recipes %}
+                    <a href="{{ url_for('recipe_detail', slug=recipe.slug) }}" class="recipe-card">
+                        {% if recipe.image_url %}
+                        <div class="recipe-card-image">
+                            <img src="{{ recipe.image_url }}" alt="{{ recipe.title }}">
+                        </div>
+                        {% else %}
+                        <div class="recipe-image-placeholder">
+                            <i class="fas fa-utensils"></i>
+                        </div>
+                        {% endif %}
+                        <div class="recipe-info">
+                            <h3>{{ recipe.title }}</h3>
+                            <p class="recipe-desc">{{ recipe.description }}</p>
+                            <div class="recipe-eco">
+                                <div class="eco-rating-bar small">
+                                    <div class="eco-grade {{ 'grade-a' if recipe.eco_score >= 80 else 'grade-b' if recipe.eco_score >= 60 else 'grade-c' if recipe.eco_score >= 40 else 'grade-d' }}">{{ recipe.eco_grade if recipe.eco_grade else 'B' }}</div>
+                                    <div class="score-bar"><div class="score-fill" style="width: {{ recipe.eco_score }}%"></div></div>
+                                    <span class="score-value">{{ recipe.eco_score }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-utensils"></i>
+                    <p>Пользователь еще не создал рецептов</p>
+                </div>
+                {% endif %}
+            </div>
+            <div class="profile-tab-content" id="tab-posts">
+                {% if posts %}
+                <div class="blog-grid">
+                    {% for post in posts %}
+                    <a href="{{ url_for('blog_post', slug=post.slug) }}" class="blog-card">
+                        <div class="blog-image-placeholder">
+                            <i class="fas fa-book-open"></i>
+                        </div>
+                        <div class="blog-info">
+                            <span class="blog-category">{{ post.category }}</span>
+                            <h3>{{ post.title }}</h3>
+                            <span class="blog-author"><i class="fas fa-user"></i> {{ post.author.username }}</span>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-book-open"></i>
+                    <p>Пользователь еще не написал статей</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+<script>
+function switchTab(name) {
+    document.querySelectorAll('.profile-tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.profile-tab').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    event.currentTarget.classList.add('active');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Редактировать рецепт{% endblock %}
+{% block content %}
+<section class="auth-section">
+    <div class="container">
+        <div class="auth-card wide">
+            <div class="auth-header">
+                <h1><i class="fas fa-edit"></i> Редактировать рецепт</h1>
+            </div>
+            <form method="POST" action="{{ url_for('recipe_edit', slug=recipe.slug) }}" class="auth-form" enctype="multipart/form-data" id="recipeForm">
+                <div class="form-group">
+                    <label><i class="fas fa-heading"></i> Название рецепта</label>
+                    <input type="text" name="title" required value="{{ recipe.title }}" maxlength="200">
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-align-left"></i> Краткое описание</label>
+                    <textarea name="description" rows="3">{{ recipe.description or '' }}</textarea>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-image"></i> Фото блюда</label>
+                    {% if recipe.image_url %}
+                    <div class="upload-preview">
+                        <img src="{{ recipe.image_url }}" class="upload-preview-img" alt="">
+                    </div>
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="remove_image"> Удалить текущее изображение
+                    </label>
+                    {% endif %}
+                    <input type="file" name="image" accept="image/*">
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-tags"></i> Теги</label>
+                    <input type="text" name="tags" value="{{ recipe.tags or '' }}">
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-fire"></i> Калорийность на порцию (ккал)</label>
+                    <input type="number" name="calories" value="{{ recipe.calories or '' }}" placeholder="350" min="0">
+                </div>
+
+                <div class="form-group">
+                    <label><i class="fas fa-shopping-basket"></i> Ингредиенты</label>
+                    <div class="ingredients-builder" id="ingredientsBuilder">
+                        <div class="ingredient-row template" style="display:none;">
+                            <select class="ingredient-type" onchange="toggleIngredientType(this)">
+                                <option value="product">Из каталога</option>
+                                <option value="custom">Свой вариант</option>
+                            </select>
+                            <select class="product-select" name="ingredient_product[]">
+                                <option value="">Выберите продукт...</option>
+                                {% for cat in categories %}
+                                <optgroup label="{{ cat.name }}">
+                                    {% for product in products %}
+                                    {% if product.category_id == cat.id %}
+                                    <option value="{{ product.id }}">{{ product.name }}</option>
+                                    {% endif %}
+                                    {% endfor %}
+                                </optgroup>
+                                {% endfor %}
+                            </select>
+                            <input type="text" class="custom-input" name="ingredient_custom[]" placeholder="Название продукта" style="display:none;">
+                            <input type="text" name="ingredient_quantity[]" placeholder="Количество">
+                            <button type="button" class="btn-icon" onclick="removeIngredient(this)" title="Удалить"><i class="fas fa-trash"></i></button>
+                        </div>
+                        {% for ing in recipe.ingredient_links %}
+                        <div class="ingredient-row">
+                            <select class="ingredient-type" onchange="toggleIngredientType(this)">
+                                <option value="product" {% if ing.product_id %}selected{% endif %}>Из каталога</option>
+                                <option value="custom" {% if not ing.product_id %}selected{% endif %}>Свой вариант</option>
+                            </select>
+                            <select class="product-select" name="ingredient_product[]" {% if not ing.product_id %}style="display:none;"{% endif %}>
+                                <option value="">Выберите продукт...</option>
+                                {% for cat in categories %}
+                                <optgroup label="{{ cat.name }}">
+                                    {% for product in products %}
+                                    {% if product.category_id == cat.id %}
+                                    <option value="{{ product.id }}" {% if ing.product_id == product.id %}selected{% endif %}>{{ product.name }}</option>
+                                    {% endif %}
+                                    {% endfor %}
+                                </optgroup>
+                                {% endfor %}
+                            </select>
+                            <input type="text" class="custom-input" name="ingredient_custom[]" placeholder="Название продукта" value="{{ ing.custom_name or '' }}" {% if ing.product_id %}style="display:none;"{% endif %}>
+                            <input type="text" name="ingredient_quantity[]" placeholder="Количество" value="{{ ing.quantity or '' }}">
+                            <button type="button" class="btn-icon" onclick="removeIngredient(this)" title="Удалить"><i class="fas fa-trash"></i></button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <button type="button" class="btn btn-outline" onclick="addIngredient()"><i class="fas fa-plus"></i> Добавить ингредиент</button>
+                </div>
+
+                <div class="form-group">
+                    <label><i class="fas fa-list-ol"></i> Приготовление</label>
+                    <div class="editor-toolbar">
+                        <button type="button" onclick="insertTag('**','**')"><b>B</b></button>
+                        <button type="button" onclick="insertTag('*','*')"><i>I</i></button>
+                        <button type="button" onclick="insertTag('## ','')">H2</button>
+                        <button type="button" onclick="insertTag('1. ','')">Num</button>
+                    </div>
+                    <textarea name="instructions" id="instructionsEditor" rows="10" required>{{ recipe.instructions or '' }}</textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary btn-lg"><i class="fas fa-save"></i> Сохранить</button>
+                    <a href="{{ url_for('recipe_detail', slug=recipe.slug) }}" class="btn btn-outline">Отмена</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+<script>
+function addIngredient() {
+    const builder = document.getElementById('ingredientsBuilder');
+    const template = builder.querySelector('.template');
+    const row = template.cloneNode(true);
+    row.classList.remove('template');
+    row.style.display = '';
+    builder.appendChild(row);
+}
+function removeIngredient(btn) {
+    btn.closest('.ingredient-row').remove();
+}
+function toggleIngredientType(select) {
+    const row = select.closest('.ingredient-row');
+    const productSel = row.querySelector('.product-select');
+    const customInp = row.querySelector('.custom-input');
+    if (select.value === 'product') {
+        productSel.style.display = '';
+        customInp.style.display = 'none';
+        customInp.value = '';
+    } else {
+        productSel.style.display = 'none';
+        customInp.style.display = '';
+        productSel.value = '';
+    }
+}
+function insertTag(before, after) {
+    const ta = document.getElementById('instructionsEditor');
+    const start = ta.selectionStart, end = ta.selectionEnd;
+    const text = ta.value;
+    ta.value = text.substring(0, start) + before + text.substring(start, end) + after + text.substring(end);
+    ta.focus();
+    ta.selectionStart = start + before.length;
+    ta.selectionEnd = end + before.length;
+}
+</script>
+{% endblock %}

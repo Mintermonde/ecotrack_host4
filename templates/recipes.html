@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Рецепты{% endblock %}
+{% block content %}
+<section class="recipes-section-page">
+    <div class="container">
+        <div class="recipes-header">
+            <h1><i class="fas fa-utensils"></i> Рецепты</h1>
+            <p>Полезные и экологичные рецепты из натуральных продуктов</p>
+            {% if current_user %}
+            <a href="{{ url_for('recipe_create') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Создать рецепт</a>
+            {% endif %}
+        </div>
+
+        <div class="recipes-grid">
+            {% for recipe in recipes %}
+            <a href="{{ url_for('recipe_detail', slug=recipe.slug) }}" class="recipe-card">
+                {% if recipe.image_url %}
+                <div class="recipe-card-image">
+                    <img src="{{ recipe.image_url }}" alt="{{ recipe.title }}">
+                </div>
+                {% else %}
+                <div class="recipe-image-placeholder">
+                    <i class="fas fa-utensils"></i>
+                </div>
+                {% endif %}
+                <div class="recipe-info">
+                    <h3>{{ recipe.title }}</h3>
+                    <p class="recipe-desc">{{ recipe.description }}</p>
+                    <div class="recipe-tags">
+                        {% for tag in (recipe.tags or '').split(',') %}
+                        {% if tag.strip() %}<span class="tag">{{ tag.strip() }}</span>{% endif %}
+                        {% endfor %}
+                    </div>
+                    <div class="recipe-meta-footer">
+                        <span class="recipe-author"><i class="fas fa-user"></i> {{ recipe.author.username }}</span>
+                        <span class="recipe-likes"><i class="fas fa-heart"></i> {{ recipe.like_count() }}</span>
+                    </div>
+                    {% if recipe.calories %}
+                    <div class="recipe-calories">
+                        <i class="fas fa-fire"></i> {{ recipe.calories }} ккал
+                    </div>
+                    {% endif %}
+                    <div class="recipe-eco">
+                        <div class="eco-rating-bar small">
+                            <div class="eco-grade {{ 'grade-a' if recipe.eco_score >= 80 else 'grade-b' if recipe.eco_score >= 60 else 'grade-c' if recipe.eco_score >= 40 else 'grade-d' }}">{{ recipe.eco_grade if recipe.eco_grade else 'B' }}</div>
+                            <div class="score-bar">
+                                <div class="score-fill" style="width: {{ recipe.eco_score }}%"></div>
+                            </div>
+                            <span class="score-value">{{ recipe.eco_score }}</span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

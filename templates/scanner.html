@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Сканер{% endblock %}
+
+{% block head %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<section class="scanner-section">
+    <div class="container">
+        <div class="scanner-header">
+            <h1><i class="fas fa-barcode"></i> Сканер продуктов</h1>
+            <p>Наведите камеру на штрих-код или загрузите фото</p>
+        </div>
+
+        <!-- Live camera scanner -->
+        <div class="scanner-wrapper">
+            <div class="scanner-cam" id="reader"></div>
+            <div class="scanner-overlay" id="scannerOverlay">
+                <div class="scan-frame"></div>
+                <p class="scan-hint">Поместите штрих-код в рамку</p>
+            </div>
+        </div>
+
+        <div class="scanner-controls">
+            <!-- Camera toggle -->
+            <div class="scanner-toggle">
+                <button class="btn btn-outline" id="toggleCamBtn" onclick="toggleCamera()">
+                    <i class="fas fa-camera"></i> <span id="camBtnText">Запустить камеру</span>
+                </button>
+            </div>
+
+            <!-- Photo upload (works on mobile without HTTPS!) -->
+            <div class="photo-upload">
+                <label class="upload-label"><i class="fas fa-camera-retro"></i> Или сделайте/загрузите фото штрих-кода:</label>
+                <div class="upload-buttons">
+                    <label class="btn btn-primary upload-btn">
+                        <i class="fas fa-image"></i> Загрузить фото
+                        <input type="file" id="barcodeFile" accept="image/*" onchange="scanFile(this)" style="display:none;">
+                    </label>
+                    <label class="btn btn-primary upload-btn">
+                        <i class="fas fa-camera"></i> Сфотографировать
+                        <input type="file" id="barcodeCapture" accept="image/*" capture="environment" onchange="scanFile(this)" style="display:none;">
+                    </label>
+                </div>
+                <p class="upload-hint" id="uploadHint">Работает на телефоне без HTTPS — нажмите «Сфотографировать»</p>
+            </div>
+
+            <!-- Manual input -->
+            <div class="manual-input">
+                <label>Или введите штрих-код вручную:</label>
+                <div class="input-group">
+                    <input type="text" id="manualBarcode" placeholder="4607004891234" maxlength="20">
+                    <button class="btn btn-primary" onclick="searchManual()">
+                        <i class="fas fa-search"></i> Найти
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Camera error hint -->
+        <div class="camera-error-hint" id="cameraErrorHint" style="display:none;">
+            <i class="fas fa-info-circle"></i>
+            <p><strong>Камера недоступна.</strong> На мобильном телефоне через Wi-Fi доступ к камере требует HTTPS. Используйте кнопки «Сфотографировать» или «Загрузить фото» выше — они работают без HTTPS.</p>
+        </div>
+
+        <!-- Scan Result -->
+        <div class="scan-result" id="scanResult" style="display:none;">
+            <div class="result-status" id="resultStatus"></div>
+            <div class="result-card" id="resultCard" style="display:none;">
+                <div class="result-image">
+                    <div class="result-image-placeholder" id="resultImagePlaceholder"></div>
+                </div>
+                <div class="result-details">
+                    <span class="result-category" id="resultCategory"></span>
+                    <h2 id="resultName"></h2>
+                    <p class="result-brand" id="resultBrand"></p>
+                    <div class="result-eco">
+                        <div class="eco-grade large" id="resultGrade"></div>
+                        <div class="result-score-block">
+                            <span class="score-number" id="resultScore"></span>
+                            <span class="score-label">/100</span>
+                            <span class="score-desc" id="resultScoreDesc"></span>
+                        </div>
+                    </div>
+                    <div class="result-breakdown">
+                        <div class="breakdown-item">
+                            <i class="fas fa-box"></i>
+                            <span>Упаковка: <strong id="resultPackaging"></strong></span>
+                        </div>
+                        <div class="breakdown-item">
+                            <i class="fas fa-leaf"></i>
+                            <span>Происхождение: <strong id="resultOrigin"></strong></span>
+                        </div>
+                        <div class="breakdown-item">
+                            <i class="fas fa-recycle"></i>
+                            <span id="resultRecyclable"></span>
+                        </div>
+                    </div>
+                    <a href="#" class="btn btn-primary btn-block" id="resultLink">Подробнее о товаре</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Popular barcodes hint -->
+        <div class="popular-barcodes">
+            <h3><i class="fas fa-star"></i> Попробуйте эти штрих-коды:</h3>
+            <div class="barcode-tags">
+                <span class="barcode-tag" onclick="fillBarcode('4607004891234')">4607004891234</span>
+                <span class="barcode-tag" onclick="fillBarcode('4607004891250')">4607004891250</span>
+                <span class="barcode-tag" onclick="fillBarcode('4607004891286')">4607004891286</span>
+                <span class="barcode-tag" onclick="fillBarcode('4607004891260')">4607004891260</span>
+                <span class="barcode-tag" onclick="fillBarcode('4607004891273')">4607004891273</span>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/scanner.js') }}"></script>
+{% endblock %}

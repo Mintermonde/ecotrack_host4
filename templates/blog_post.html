@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }}{% endblock %}
+{% block content %}
+<section class="blog-post-section">
+    <div class="container">
+        <div class="breadcrumb">
+            <a href="{{ url_for('index') }}">Главная</a>
+            <span>/</span>
+            <a href="{{ url_for('blog') }}">Блог</a>
+            <span>/</span>
+            <span>{{ post.title }}</span>
+        </div>
+
+        <article class="blog-post">
+            <div class="blog-post-header">
+                <span class="blog-category-tag">{{ post.category }}</span>
+                <h1>{{ post.title }}</h1>
+                <div class="blog-post-meta">
+                    <a href="{{ url_for('profile', username=post.author.username) }}" class="author">
+                        <img src="{{ post.author.get_avatar() }}" class="author-avatar" alt="">
+                        {{ post.author.username }}
+                    </a>
+                    <span class="date"><i class="fas fa-calendar"></i> {{ post.created_at.strftime('%d.%m.%Y') if post.created_at else 'Недавно' }}</span>
+                    {% if post.updated_at != post.created_at %}
+                    <span class="date"><i class="fas fa-edit"></i> Обновлено {{ post.updated_at.strftime('%d.%m.%Y') }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% if post.image_url %}
+            <div class="blog-post-image">
+                <img src="{{ post.image_url }}" alt="{{ post.title }}">
+            </div>
+            {% endif %}
+            <div class="blog-post-content">
+                <p>{{ post.content }}</p>
+            </div>
+            <div class="blog-post-actions">
+                <button class="like-btn {% if current_user and post.is_liked_by(current_user.id) %}liked{% endif %}"
+                        onclick="toggleLike('blog', '{{ post.slug }}')">
+                    <i class="fas fa-heart"></i>
+                    <span class="like-count">{{ post.like_count() }}</span>
+                </button>
+                <button class="like-btn {% if current_user and post.is_helpful_by(current_user.id) %}liked{% endif %}"
+                        onclick="toggleHelpful('blog', {{ post.id }})" title="Полезно">
+                    <i class="fas fa-thumbs-up"></i>
+                    <span class="helpful-count">{{ post.helpful_count() }}</span>
+                </button>
+                {% if current_user and current_user.id == post.author_id %}
+                <div class="post-actions-owner">
+                    <a href="{{ url_for('blog_edit', slug=post.slug) }}" class="btn btn-outline btn-sm"><i class="fas fa-edit"></i> Редактировать</a>
+                    <form action="{{ url_for('blog_delete', slug=post.slug) }}" method="POST" class="inline-form" onsubmit="return confirm('Удалить статью?')">
+                        <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> Удалить</button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+        </article>
+
+        <div class="comments-section" id="comments">
+            <h2><i class="fas fa-comments"></i> Комментарии ({{ post.comment_count() }})</h2>
+            {% if current_user %}
+            <form action="{{ url_for('blog_comment', slug=post.slug) }}" method="POST" class="comment-form">
+                <textarea name="content" rows="3" placeholder="Напишите комментарий..." required maxlength="2000"></textarea>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane"></i> Отправить</button>
+            </form>
+            {% else %}
+            <p class="login-hint"><a href="{{ url_for('login') }}">Войдите</a>, чтобы оставить комментарий.</p>
+            {% endif %}
+            <div class="comments-list">
+                {% for comment in comments %}
+                <div class="comment">
+                    <div class="comment-header">
+                        <a href="{{ url_for('profile', username=comment.author.username) }}" class="comment-author">
+                            <img src="{{ comment.author.get_avatar() }}" class="comment-avatar" alt="">
+                            {{ comment.author.username }}
+                        </a>
+                        <span class="comment-date">{{ comment.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+                    </div>
+                    <p class="comment-text">{{ comment.content }}</p>
+                    <div class="comment-helpful">
+                        <button class="helpful-btn {% if current_user and comment.is_helpful_by(current_user.id) %}active{% endif %}" onclick="toggleHelpful('comment', {{ comment.id }})">
+                            <i class="fas fa-thumbs-up"></i> <span class="helpful-count">{{ comment.helpful_count() }}</span> Полезно
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="blog-post-nav">
+            <a href="{{ url_for('blog') }}" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Все статьи</a>
+        </div>
+    </div>
+</section>
+<script>
+function toggleLike(type, slug) {
+    fetch(`/blog/${slug}/like`, {method: 'POST'})
+        .then(r => r.json())
+        .then(data => {
+            const btn = document.querySelector('.like-btn');
+            const count = btn.querySelector('.like-count');
+            count.textContent = data.count;
+            btn.classList.toggle('liked', data.liked);
+        });
+}
+function toggleHelpful(targetType, targetId) {
+    fetch(`/api/helpful/${targetType}/${targetId}`, {method: 'POST'})
+        .then(r => r.json())
+        .then(data => {
+            const btn = document.querySelector(`[onclick="toggleHelpful('${targetType}', ${targetId})"]`) || event.currentTarget;
+            const count = btn.querySelector('.helpful-count');
+            if (count) count.textContent = data.count;
+            btn.classList.toggle('liked', data.voted);
+            btn.classList.toggle('active', data.voted);
+        });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Подтверждение email{% endblock %}
+{% block content %}
+<section class="auth-section">
+    <div class="container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <i class="fas fa-envelope-open-text auth-logo"></i>
+                <h1>Подтвердите email</h1>
+                <p>Мы отправили 6-значный код на {{ user.email }}</p>
+            </div>
+            {% if code %}
+            <div class="code-display">
+                <span class="code-label">Код для тестирования:</span>
+                <span class="code-value">{{ code }}</span>
+            </div>
+            {% endif %}
+            <form method="POST" action="{{ url_for('verify_email') }}" class="auth-form">
+                <div class="form-group">
+                    <label><i class="fas fa-key"></i> Код подтверждения</label>
+                    <input type="text" name="code" required placeholder="000000" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" class="code-input" autofocus>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block btn-lg"><i class="fas fa-check"></i> Подтвердить</button>
+            </form>
+            <div class="auth-footer">
+                <p>Не получили код? <a href="{{ url_for('resend_code') }}">Отправить повторно</a></p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

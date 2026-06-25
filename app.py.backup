@@ -1,0 +1,195 @@
+from flask import Flask, render_template, jsonify, request, g
+from flask_sqlalchemy import SQLAlchemy
+import os
+import random
+import json
+
+app = Flask(__name__)
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(app.instance_path, 'ecotrack.db')
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['SECRET_KEY'] = 'ecotrack-dev-secret-key'
+
+db = SQLAlchemy(app)
+
+# ===================== MODELS =====================
+
+class Category(db.Model):
+    __tablename__ = 'categories'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    slug = db.Column(db.String(100), unique=True, nullable=False)
+    description = db.Column(db.String(500))
+    icon = db.Column(db.String(50), default='leaf')
+    products = db.relationship('Product', backref='category_obj', lazy=True)
+
+class Product(db.Model):
+    __tablename__ = 'products'
+    id = db.Column(db.Integer, primary_key=True)
+    barcode = db.Column(db.String(50), unique=True, nullable=False)
+    name = db.Column(db.String(200), nullable=False)
+    brand = db.Column(db.String(100))
+    category_id = db.Column(db.Integer, db.ForeignKey('categories.id'))
+    image_url = db.Column(db.String(500))
+    ingredients = db.Column(db.Text)
+    packaging_type = db.Column(db.String(100))
+    packaging_recyclable = db.Column(db.Boolean, default=False)
+    origin = db.Column(db.String(100))
+    description = db.Column(db.Text)
+    eco_score = db.Column(db.Integer, default=50)
+    eco_grade = db.Column(db.String(5), default='C')
+    additives = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, server_default=db.func.now())
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'barcode': self.barcode,
+            'name': self.name,
+            'brand': self.brand,
+            'category': self.category_obj.name if self.category_obj else None,
+            'category_slug': self.category_obj.slug if self.category_obj else None,
+            'image_url': self.image_url,
+            'ingredients': self.ingredients,
+            'packaging_type': self.packaging_type,
+            'packaging_recyclable': self.packaging_recyclable,
+            'origin': self.origin,
+            'description': self.description,
+            'eco_score': self.eco_score,
+            'eco_grade': self.eco_grade,
+            'additives': self.additives
+        }
+
+class BlogPost(db.Model):
+    __tablename__ = 'blog_posts'
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    slug = db.Column(db.String(200), unique=True, nullable=False)
+    content = db.Column(db.Text, nullable=False)
+    author = db.Column(db.String(100))
+    category = db.Column(db.String(50))
+    image_url = db.Column(db.String(500))
+    created_at = db.Column(db.DateTime, server_default=db.func.now())
+
+class Recipe(db.Model):
+    __tablename__ = 'recipes'
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    slug = db.Column(db.String(200), unique=True, nullable=False)
+    description = db.Column(db.Text)
+    ingredients = db.Column(db.Text)
+    instructions = db.Column(db.Text)
+    image_url = db.Column(db.String(500))
+    tags = db.Column(db.String(200))
+    eco_score = db.Column(db.Integer, default=50)
+    created_at = db.Column(db.DateTime, server_default=db.func.now())
+
+# ===================== ROUTES =====================
+
+@app.route('/')
+def index():
+    top_products = Product.query.order_by(Product.eco_score.desc()).limit(6).all()
+    categories = Category.query.all()
+    latest_posts = BlogPost.query.order_by(BlogPost.created_at.desc()).limit(3).all()
+    return render_template('index.html', top_products=top_products, categories=categories, latest_posts=latest_posts)
+
+@app.route('/scanner')
+def scanner():
+    return render_template('scanner.html')
+
+@app.route('/catalog')
+def catalog():
+    category = request.args.get('category')
+    search = request.args.get('search', '')
+    query = Product.query
+    if category:
+        cat = Category.query.filter_by(slug=category).first()
+        if cat:
+            query = query.filter_by(category_id=cat.id)
+    if search:
+        query = query.filter(Product.name.ilike(f'%{search}%'))
+    products = query.order_by(Product.eco_score.desc()).all()
+    categories = Category.query.all()
+    return render_template('catalog.html', products=products, categories=categories, active_category=category, search=search)
+
+@app.route('/product/<int:product_id>')
+def product_detail(product_id):
+    product = Product.query.get_or_404(product_id)
+    # Get similar products in same category or by similar eco-score
+    alternatives = Product.query.filter(
+        Product.category_id == product.category_id,
+        Product.id != product.id
+    ).order_by(Product.eco_score.desc()).limit(4).all()
+    if len(alternatives) < 2:
+        alternatives = Product.query.filter(
+            Product.id != product.id
+        ).order_by(Product.eco_score.desc()).limit(4).all()
+    return render_template('product.html', product=product, alternatives=alternatives)
+
+@app.route('/blog')
+def blog():
+    posts = BlogPost.query.order_by(BlogPost.created_at.desc()).all()
+    return render_template('blog.html', posts=posts)
+
+@app.route('/blog/<slug>')
+def blog_post(slug):
+    post = BlogPost.query.filter_by(slug=slug).first_or_404()
+    return render_template('blog_post.html', post=post)
+
+@app.route('/recipes')
+def recipes():
+    all_recipes = Recipe.query.order_by(Recipe.eco_score.desc()).all()
+    return render_template('recipes.html', recipes=all_recipes)
+
+@app.route('/recipes/<slug>')
+def recipe_detail(slug):
+    recipe = Recipe.query.filter_by(slug=slug).first_or_404()
+    return render_template('recipe.html', recipe=recipe)
+
+# ===================== API =====================
+
+@app.route('/api/scan/<barcode>')
+def api_scan(barcode):
+    product = Product.query.filter_by(barcode=barcode).first()
+    if product:
+        return jsonify({'found': True, 'product': product.to_dict()})
+    # Try partial match
+    product = Product.query.filter(Product.barcode.like(f'%{barcode}%')).first()
+    if product:
+        return jsonify({'found': True, 'product': product.to_dict()})
+    return jsonify({'found': False, 'message': 'Товар не найден в базе данных'}), 404
+
+@app.route('/api/products')
+def api_products():
+    products = Product.query.all()
+    return jsonify([p.to_dict() for p in products])
+
+@app.route('/api/categories')
+def api_categories():
+    cats = Category.query.all()
+    return jsonify([{'id': c.id, 'name': c.name, 'slug': c.slug, 'description': c.description, 'icon': c.icon} for c in cats])
+
+@app.route('/api/recommendations/<int:product_id>')
+def api_recommendations(product_id):
+    product = Product.query.get_or_404(product_id)
+    recs = Product.query.filter(
+        Product.category_id == product.category_id,
+        Product.id != product.id
+    ).order_by(Product.eco_score.desc()).limit(5).all()
+    return jsonify([p.to_dict() for p in recs])
+
+# ===================== INIT =====================
+
+def init_db():
+    with app.app_context():
+        db.create_all()
+        from init_db import seed_data
+        seed_data()
+
+if __name__ == '__main__':
+    # Ensure instance folder exists
+    os.makedirs(app.instance_path, exist_ok=True)
+    # Init DB if not exists
+    db_path = os.path.join(app.instance_path, 'ecotrack.db')
+    if not os.path.exists(db_path):
+        init_db()
+    app.run(debug=True, host='0.0.0.0', port=5000)

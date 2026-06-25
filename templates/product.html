@@ -1,0 +1,304 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block content %}
+<section class="product-section">
+    <div class="container">
+        <div class="breadcrumb">
+            <a href="{{ url_for('index') }}">Главная</a>
+            <span>/</span>
+            <a href="{{ url_for('catalog') }}">Каталог</a>
+            {% if product.category_obj %}
+            <span>/</span>
+            <a href="{{ url_for('catalog', category=product.category_obj.slug) }}">{{ product.category_obj.name }}</a>
+            {% endif %}
+            <span>/</span>
+            <span>{{ product.name }}</span>
+        </div>
+
+        <div class="product-detail">
+            <div class="product-detail-image">
+                {% if product.image_url %}
+                <img src="{{ product.image_url }}" alt="{{ product.name }}" style="max-width:100%; max-height:300px; object-fit:contain;">
+                {% else %}
+                <div class="product-image-placeholder large">
+                    <i class="fas fa-{% if product.category_obj and product.category_obj.icon == 'cheese' %}cheese{% elif product.category_obj and product.category_obj.icon == 'cup' %}mug-hot{% elif product.category_obj and product.category_obj.icon == 'apple' %}apple-whole{% elif product.category_obj and product.category_obj.icon == 'bread' %}bread-slice{% elif product.category_obj and product.category_obj.icon == 'fish' %}fish{% elif product.category_obj and product.category_obj.icon == 'bag' %}shopping-bag{% elif product.category_obj and product.category_obj.icon == 'cookie' %}cookie-bite{% elif product.category_obj and product.category_obj.icon == 'spray' %}spray-can{% else %}box{% endif %}"></i>
+                </div>
+                {% endif %}
+            </div>
+            <div class="product-detail-info">
+                <span class="product-category-tag">{{ product.category_obj.name if product.category_obj else 'Продукт' }}</span>
+                <h1>{{ product.name }}</h1>
+                <p class="product-brand">{{ product.brand }}</p>
+
+                <div class="eco-rating-panel">
+                    {% if rating_stats.total > 0 %}
+                    <div class="eco-grade {{ 'grade-a' if rating_stats.score >= 80 else 'grade-b' if rating_stats.score >= 60 else 'grade-c' if rating_stats.score >= 40 else 'grade-d' }} huge">{{ rating_stats.grade }}</div>
+                    <div class="eco-score-detail">
+                        <div class="score-number huge">{{ rating_stats.score }}</div>
+                        <div class="score-label">/100</div>
+                    </div>
+                    <div class="eco-status">
+                        {% if rating_stats.score >= 80 %}
+                        <span class="status-badge green"><i class="fas fa-check-circle"></i> Отличный выбор</span>
+                        {% elif rating_stats.score >= 60 %}
+                        <span class="status-badge yellow"><i class="fas fa-exclamation-circle"></i> Хороший выбор</span>
+                        {% elif rating_stats.score >= 40 %}
+                        <span class="status-badge orange"><i class="fas fa-minus-circle"></i> Средний</span>
+                        {% else %}
+                        <span class="status-badge red"><i class="fas fa-times-circle"></i> Не рекомендуется</span>
+                        {% endif %}
+                    </div>
+                    {% else %}
+                    <div class="eco-grade no-grade huge">Нет оценок</div>
+                    <div class="eco-status">
+                        <span class="status-badge" style="background:var(--bg-dark); color:var(--text-muted);"><i class="fas fa-question-circle"></i> Ожидаем отзывы</span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="score-bar-large">
+                    <div class="score-fill" style="width: {{ rating_stats.score if rating_stats.total > 0 else 0 }}%"></div>
+                </div>
+
+                <div class="product-details-list">
+                    <div class="detail-item">
+                        <span class="detail-label"><i class="fas fa-barcode"></i> Штрих-код</span>
+                        <span class="detail-value">{{ product.barcode }}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label"><i class="fas fa-box"></i> Упаковка</span>
+                        <span class="detail-value">{{ product.packaging_type }} {% if product.packaging_recyclable %}<span class="badge-green"><i class="fas fa-recycle"></i> Перерабатывается</span>{% else %}<span class="badge-gray"><i class="fas fa-trash"></i> Не перерабатывается</span>{% endif %}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label"><i class="fas fa-map-marker-alt"></i> Происхождение</span>
+                        <span class="detail-value">{{ product.origin }}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label"><i class="fas fa-flask"></i> Состав</span>
+                        <span class="detail-value">{{ product.ingredients }}</span>
+                    </div>
+                    {% if product.additives and product.additives != 'Без добавок' %}
+                    <div class="detail-item">
+                        <span class="detail-label"><i class="fas fa-exclamation-triangle"></i> Добавки</span>
+                        <span class="detail-value">{{ product.additives }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% if product.description %}
+                <div class="product-description">
+                    <h3>Описание</h3>
+                    <p>{{ product.description }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- User Rating Section -->
+        <div class="user-rating-section">
+            <h2><i class="fas fa-star"></i> Оценка пользователей</h2>
+            <div class="rating-stats">
+                <div class="rating-main">
+                    {% if rating_stats.total > 0 %}
+                    <div class="rating-grade huge {{ 'grade-a' if rating_stats.score >= 80 else 'grade-b' if rating_stats.score >= 60 else 'grade-c' if rating_stats.score >= 40 else 'grade-d' }}">{{ rating_stats.grade }}</div>
+                    <div class="rating-average">
+                        <span class="rating-number">{{ rating_stats.average }}</span>
+                        <span class="rating-total">/20</span>
+                    </div>
+                    <span class="rating-count">{{ rating_stats.total }} отзывов</span>
+                    {% else %}
+                    <div class="rating-grade huge" style="background:var(--bg-dark); color:var(--text-muted);">—</div>
+                    <div class="rating-average">
+                        <span class="rating-number">—</span>
+                    </div>
+                    <span class="rating-count">Пока нет отзывов</span>
+                    {% endif %}
+                </div>
+                {% if rating_stats.factors %}
+                <div class="rating-factors">
+                    <div class="factor-bar"><span>Вкус и качество</span><div class="factor-progress"><div class="factor-fill" style="width: {{ rating_stats.factors.taste * 5 }}%"></div></div><b>{{ rating_stats.factors.taste }}</b></div>
+                    <div class="factor-bar"><span>Натуральность состава</span><div class="factor-progress"><div class="factor-fill" style="width: {{ rating_stats.factors.ingredients * 5 }}%"></div></div><b>{{ rating_stats.factors.ingredients }}</b></div>
+                    <div class="factor-bar"><span>Экологичность упаковки</span><div class="factor-progress"><div class="factor-fill" style="width: {{ rating_stats.factors.packaging * 5 }}%"></div></div><b>{{ rating_stats.factors.packaging }}</b></div>
+                    <div class="factor-bar"><span>Соотношение цена/качество</span><div class="factor-progress"><div class="factor-fill" style="width: {{ rating_stats.factors.value * 5 }}%"></div></div><b>{{ rating_stats.factors.value }}</b></div>
+                    <div class="factor-bar"><span>Общее впечатление</span><div class="factor-progress"><div class="factor-fill" style="width: {{ rating_stats.factors.overall * 5 }}%"></div></div><b>{{ rating_stats.factors.overall }}</b></div>
+                </div>
+                {% endif %}
+            </div>
+            {% if tags %}
+            <div class="product-tags">
+                {% for tag in tags %}
+                <span class="product-tag {{ tag.type }}">{{ tag.text }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Product Actions -->
+        <div class="product-actions">
+            <button class="like-btn {% if current_user and product.is_liked_by(current_user.id) %}liked{% endif %}"
+                    onclick="toggleProductLike({{ product.id }})">
+                <i class="fas fa-heart"></i>
+                <span class="like-count">{{ product.like_count() }}</span>
+            </button>
+            {% if current_user %}
+            <button class="btn btn-primary" onclick="document.getElementById('reviewForm').scrollIntoView({behavior:'smooth'})">
+                <i class="fas fa-pen"></i> Написать отзыв
+            </button>
+            {% endif %}
+        </div>
+
+        <!-- Review Form -->
+        {% if current_user %}
+        <div class="review-form-wrapper" id="reviewForm">
+            <h3>{{ 'Ваш отзыв' if user_review else 'Оставить отзыв' }}</h3>
+            <form method="POST" action="{{ url_for('product_review', product_id=product.id) }}" class="review-form">
+                <div class="factor-ratings">
+                    <div class="factor-rating">
+                        <label>Вкус и качество</label>
+                        <div class="factor-slider" data-factor="taste">
+                            <input type="range" name="taste" min="1" max="10" value="{{ (user_review.taste_score / 2)|int if user_review else 5 }}" oninput="updateFactor(this)">
+                            <span class="factor-value">{{ (user_review.taste_score / 2)|int if user_review else 5 }}</span>
+                        </div>
+                    </div>
+                    <div class="factor-rating">
+                        <label>Натуральность состава</label>
+                        <div class="factor-slider" data-factor="ingredients">
+                            <input type="range" name="ingredients" min="1" max="10" value="{{ (user_review.ingredients_score / 2)|int if user_review else 5 }}" oninput="updateFactor(this)">
+                            <span class="factor-value">{{ (user_review.ingredients_score / 2)|int if user_review else 5 }}</span>
+                        </div>
+                    </div>
+                    <div class="factor-rating">
+                        <label>Экологичность упаковки</label>
+                        <div class="factor-slider" data-factor="packaging">
+                            <input type="range" name="packaging" min="1" max="10" value="{{ (user_review.packaging_score / 2)|int if user_review else 5 }}" oninput="updateFactor(this)">
+                            <span class="factor-value">{{ (user_review.packaging_score / 2)|int if user_review else 5 }}</span>
+                        </div>
+                    </div>
+                    <div class="factor-rating">
+                        <label>Соотношение цена/качество</label>
+                        <div class="factor-slider" data-factor="value">
+                            <input type="range" name="value" min="1" max="10" value="{{ (user_review.value_score / 2)|int if user_review else 5 }}" oninput="updateFactor(this)">
+                            <span class="factor-value">{{ (user_review.value_score / 2)|int if user_review else 5 }}</span>
+                        </div>
+                    </div>
+                    <div class="factor-rating">
+                        <label>Общее впечатление</label>
+                        <div class="factor-slider" data-factor="overall">
+                            <input type="range" name="overall" min="1" max="10" value="{{ (user_review.overall_score / 2)|int if user_review else 5 }}" oninput="updateFactor(this)">
+                            <span class="factor-value">{{ (user_review.overall_score / 2)|int if user_review else 5 }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="review-total">
+                    <span class="total-label">Итоговый балл:</span>
+                    <span class="total-score" id="totalScore">0</span>
+                    <span class="total-max">/100</span>
+                    <span class="total-grade" id="totalGrade">—</span>
+                </div>
+                <div class="form-group">
+                    <textarea name="text" rows="4" placeholder="Ваш отзыв о продукте..." maxlength="2000">{{ user_review.review_text or '' }}</textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">{{ 'Обновить отзыв' if user_review else 'Отправить отзыв' }}</button>
+            </form>
+        </div>
+        {% endif %}
+
+        <!-- Reviews List -->
+        <div class="reviews-list" id="reviews">
+            <h3><i class="fas fa-comments"></i> Отзывы ({{ reviews|length }})</h3>
+            {% for review in reviews %}
+            <div class="review-card">
+                <div class="review-header">
+                    <a href="{{ url_for('profile', username=review.author.username) }}" class="review-author">
+                        <img src="{{ review.author.get_avatar() }}" class="review-avatar" alt="">
+                        {{ review.author.username }}
+                    </a>
+                    <span class="review-date">{{ review.created_at.strftime('%d.%m.%Y') }}</span>
+                </div>
+                <div class="review-scores-mini">
+                    <span class="mini-score" title="Вкус">В {{ review.taste_score }}</span>
+                    <span class="mini-score" title="Состав">С {{ review.ingredients_score }}</span>
+                    <span class="mini-score" title="Упаковка">У {{ review.packaging_score }}</span>
+                    <span class="mini-score" title="Цена/Качество">Ц {{ review.value_score }}</span>
+                    <span class="mini-score" title="Общее">О {{ review.overall_score }}</span>
+                    <span class="mini-total">{{ review.total_score() }}</span>
+                </div>
+                <p class="review-text">{{ review.review_text }}</p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Alternatives -->
+        {% if alternatives %}
+        <div class="alternatives-section">
+            <h2><i class="fas fa-exchange-alt"></i> Альтернативы с лучшим рейтингом</h2>
+            <div class="products-grid">
+                {% for alt in alternatives %}
+                <a href="{{ url_for('product_detail', product_id=alt.id) }}" class="product-card alternative">
+                    <div class="product-image">
+                        {% if alt.image_url %}
+                        <img src="{{ alt.image_url }}" alt="{{ alt.name }}" style="width:100%; height:100%; object-fit:cover;">
+                        {% else %}
+                        <div class="product-image-placeholder">
+                            <i class="fas fa-{% if alt.category_obj and alt.category_obj.icon == 'cheese' %}cheese{% elif alt.category_obj and alt.category_obj.icon == 'cup' %}mug-hot{% elif alt.category_obj and alt.category_obj.icon == 'apple' %}apple-whole{% elif alt.category_obj and alt.category_obj.icon == 'bread' %}bread-slice{% elif alt.category_obj and alt.category_obj.icon == 'fish' %}fish{% else %}box{% endif %}"></i>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="product-info">
+                        <span class="product-category">{{ alt.category_obj.name if alt.category_obj else 'Продукт' }}</span>
+                        <h3 class="product-name">{{ alt.name }}</h3>
+                        <div class="product-meta">
+                            <span class="product-brand">{{ alt.brand }}</span>
+                        </div>
+                        {% set alt_stats = alt.get_rating_stats() %}
+                        <div class="eco-rating-bar">
+                            {% if alt_stats.total > 0 %}
+                            <div class="eco-grade {{ 'grade-a' if alt_stats.score >= 80 else 'grade-b' if alt_stats.score >= 60 else 'grade-c' if alt_stats.score >= 40 else 'grade-d' }}">{{ alt_stats.grade }}</div>
+                            <div class="score-bar">
+                                <div class="score-fill" style="width: {{ alt_stats.score }}%"></div>
+                            </div>
+                            <span class="score-value">{{ alt_stats.score }}</span>
+                            {% else %}
+                            <div class="eco-grade no-grade">Нет</div>
+                            <div class="score-bar"><div class="score-fill" style="width:0%"></div></div>
+                            <span class="score-value">—</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+<script>
+function updateFactor(input) {
+    input.nextElementSibling.textContent = input.value;
+    calculateTotal();
+}
+function calculateTotal() {
+    const inputs = document.querySelectorAll('.factor-slider input');
+    let total = 0;
+    inputs.forEach(inp => total += parseInt(inp.value) * 2);
+    document.getElementById('totalScore').textContent = total;
+    const grades = {'F': 49, 'E': 54, 'D': 59, 'C': 64, 'C+': 69, 'B-': 74, 'B': 79, 'B+': 84, 'A-': 89, 'A': 94, 'A+': 100};
+    let grade = 'F';
+    for (const [g, min] of Object.entries(grades)) {
+        if (total <= min) { grade = g; break; }
+    }
+    document.getElementById('totalGrade').textContent = grade;
+}
+function toggleProductLike(id) {
+    fetch(`/product/${id}/like`, {method: 'POST'})
+        .then(r => r.json())
+        .then(data => {
+            const btn = document.querySelector('.product-actions .like-btn');
+            const count = btn.querySelector('.like-count');
+            count.textContent = data.count;
+            btn.classList.toggle('liked', data.liked);
+        });
+}
+calculateTotal();
+</script>
+{% endblock %}
